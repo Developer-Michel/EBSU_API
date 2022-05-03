@@ -1,5 +1,5 @@
 ﻿
-using EBSUStandardLibrary.MDL.DocModel;
+using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.MDL.ProductionOrderEntities;
 using EBSUStandardLibrary.Utilities;
 using EBSUStandardLibrary.Utilities.Converter;
@@ -18,10 +18,13 @@ using EBSU_API.Services.SapDocServices;
 
 using System.Diagnostics;
 using System.Reflection;
+using EBSU_API.Services.SapDocServices.Interface;
 using EBSU_API.Services.SapDocServices.SapDocLinesServices;
 using EBSUStandardLibrary.MDL;
 using EBSUStandardLibrary.MDL.FloorFeedBack;
 using EBSUStandardLibrary.MDL.Login;
+using EBSUStandardLibrary.MDL.SapModel.StockTransfers;
+using EBSUStandardLibrary.MDL.StockTransferEntities;
 using EBSUStandardLibrary.Models;
 using EBSUStandardLibrary.Utilities.Helper;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
@@ -31,17 +34,20 @@ using ContextBoundObject = System.ContextBoundObject;
 
 namespace EBSU_API.Services
 {
-    public class DocumentService
+    public class DocumentService:IDocumentService
     {
         private readonly SapContext _sapContext;
-        private readonly DocLineService _docLineService;
-        private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
-        private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
-        private DocumentService(SapContext sapContext)
+        private readonly IDocumentLineService _docLineService;
+        private readonly IPackageService _packageService;
+        private readonly IStockTransferService _stockTransferService;
+        //private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
+        //private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
+        private DocumentService(SapContext sapContext,IDocumentLineService documentLineService, IStockTransferService stockTransferService, IPackageService packageService)
         {
             _sapContext = sapContext;
-            _docLineService = DocLineService.Instance;
-
+            _docLineService = documentLineService;
+            _stockTransferService = stockTransferService;
+            _packageService = packageService;
         }
 
 
@@ -51,22 +57,6 @@ namespace EBSU_API.Services
             Documents doc = (Documents)EBSU.GetBusinessObject(docType);
             doc.GetByKey(docEntry);
             return doc;
-
-        }
-        public DocumentModel GetDocDto( int docEntry, string docType)
-        {
-            string tableName = SAPBoObjectConverter.ToTableName(docType);
-           switch (tableName)
-           {
-                case "OPDN":
-                    return OpdnService.Instance.GetDocDto(docEntry);
-                default:
-                    return new DocumentModel();
-            }
-           
-            
-
-           
 
         }
 
@@ -97,7 +87,7 @@ namespace EBSU_API.Services
         }
 
         //can add   reception line with the linenum known
-        internal void AddItemQtyOfDocInReceiptWithLine(Documents doc, Documents receiptNote,int lineNum,double quantity)
+        public void AddItemQtyOfDocInReceiptWithLine(Documents doc, Documents receiptNote,int lineNum,double quantity)
         {
             receiptNote.CardCode = doc.CardCode;
             receiptNote.CardName = doc.CardName;
@@ -105,7 +95,7 @@ namespace EBSU_API.Services
             _docLineService.AddQtyToDocGoodReceiptLine(doc, receiptNote, quantity);
         }
         //can add  reception line without the linenum known (search by itemCode)
-        internal void AddItemQtyOfDocInReceipt(Documents doc, Documents receiptNote, string itemCode, double qty, int userId)
+        public void AddItemQtyOfDocInReceipt(Documents doc, Documents receiptNote, string itemCode, double qty, int userId)
         {
             receiptNote.CardCode = doc.CardCode;
             receiptNote.CardName = doc.CardName;
@@ -172,70 +162,6 @@ namespace EBSU_API.Services
             }
         }
 
-
-
-
-
-
-        // Cédryk side for now
-
-        public ProductionOrder GetProductionOrder(Company EBSU, int docEntry)
-        {
-            SAPbobsCOM.ProductionOrders productionOrder = (ProductionOrders)EBSU.GetBusinessObject(BoObjectTypes.oProductionOrders);
-            productionOrder.GetByKey(docEntry);
-            return new ProductionOrder(productionOrder);
-        }
-
-        public List<ProductionOrder> GetReleasedProductionOrders(Company EBSU, string whsCode = "")
-        {
-            List<ProductionOrder> result = new List<ProductionOrder>();
-            Recordset Rset = (Recordset)EBSU.GetBusinessObject(BoObjectTypes.BoRecordset);
-            if (whsCode.Equals(""))
-                Rset.DoQuery(getReleasedProductionOrders);
-            else
-                Rset.DoQuery(getReleasedProductionOrdersWithWhsCode + "'" + whsCode + "'");
-
-            for (int i = 0; i < Rset.RecordCount; i++)
-            {
-                result.Add(new ProductionOrder(
-                    docEntry: int.Parse(Rset.Fields.Item(0).Value.ToString()),
-                    docNum: int.Parse(Rset.Fields.Item(1).Value.ToString()),
-                    workOrderRef: Rset.Fields.Item(2).Value.ToString(),
-                    itemCode: Rset.Fields.Item(3).Value.ToString(),
-                    plannedQty: double.Parse(Rset.Fields.Item(4).Value.ToString()),
-                    completedQty: double.Parse(Rset.Fields.Item(5).Value.ToString()),
-                    whsCode: Rset.Fields.Item(6).Value.ToString(),
-                    startDate: DateTime.Parse(Rset.Fields.Item(7).Value.ToString()),
-                    stageNamesWithComma: Rset.Fields.Item(8).Value.ToString()
-                    ));
-                Rset.MoveNext();
-            }
-            result.Sort();
-            return result;
-        }
-        /*
-        public bool AddProductionOrderCompletedQuantity(int docEntry, double addedCompletedQuantity)
-        {
-            SAPbobsCOM.ProductionOrders productionOrder = (ProductionOrders)ConnectionFactory.Instance.GetSapCompany().GetBusinessObject(BoObjectTypes.oProductionOrders);
-            productionOrder.GetByKey(docEntry);
-
-            if (productionOrder.CompletedQuantity + addedCompletedQuantity > productionOrder.PlannedQuantity)
-                return false;
-
-            // change completed quantity
-
-            return true;
-        }*/
-
-        //must be seperated from opor because it have to be updated
-
-        public void AddQtyToDeliveryDraftDoc(Company EBSU, DocumentModel doc)//doc is the baseDocument
-        {
-
-           OdrfService.Instance.AddQtyWithUpdateOptionForDeliveryNote(EBSU, doc);
-
-        }
-
         public int SaveDraftToDocuments(Company EBSU, int docEntry)//docentry of the draft
         {
           
@@ -253,7 +179,7 @@ namespace EBSU_API.Services
 
         }
 
-        public int AddQtyToOpor(Company EBSU,DocumentModel doc,UserDto user)
+        public int GoodReceiptPo(Company EBSU,DocumentModel doc,UserDto user)
         {
             using SapContext context = new SapContext();
             
@@ -278,9 +204,9 @@ namespace EBSU_API.Services
         public int CreateDraftDocForDeliveryNote(Company EBSU, DocumentModel doc) //Pas fini
         {
             Documents draftDoc; //odrf
-            Documents originalDoc = documentService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes("S"), doc.DocEntry); //ORDR
+            Documents originalDoc = GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes("S"), doc.DocEntry); //ORDR
 
-            draftDoc = documentService.CreateDoc(EBSU,
+            draftDoc = CreateDoc(EBSU,
                 new DocumentModel()
                 {
                     CardCode = originalDoc.CardCode,
@@ -296,22 +222,22 @@ namespace EBSU_API.Services
             //DocLineService.Instance.AddQtyToAllDocGoodReceiptLine(originalDoc,draftDoc,context.Rdr1.Where(x=>x.DocEntry==doc.DocEntry).Select(x=> new DocumentLineModel(){VisOrder = Convert.ToInt32(x.VisOrder),Quantity = Convert.ToDouble(x.Quantity)}).ToList());
             if (draftDoc.DocObjectCode == BoObjectTypes.oDeliveryNotes)
             {
-                PackageService.Instance.AddPackagesToDocFromOriginDoc(draftDoc, originalDoc);
+                _packageService.AddPackagesToDocFromOriginDoc(draftDoc, originalDoc);
             }
 
-            var newDocKey = documentService.Add(EBSU, draftDoc);
+            var newDocKey = Add(EBSU, draftDoc);
 
             originalDoc.UserFields.Fields.Item("U_DelNoteDraft").Value = newDocKey;
-            documentService.Update(EBSU, originalDoc);
+            Update(EBSU, originalDoc);
             return newDocKey;
 
 
 
 
         }
-        public void AddQtyWithUpdateOptionForDeliveryNote(Company EBSU, DocumentModel doc)//va pousser des quantité dans un document draft
+        public void AddQtyToDeliveryDraftDoc(Company EBSU, DocumentModel doc)//va pousser des quantité dans un document draft
         {
-            Documents orignalDocuments = documentService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
+            Documents orignalDocuments = GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
             var draftDocEntry = orignalDocuments.UserFields.Fields.Item("U_DelNoteDraft").Value;
             if (draftDocEntry == null)
             {
@@ -320,11 +246,66 @@ namespace EBSU_API.Services
             }
             Documents draftDoc;
             var type = SAPBoObjectConverter.ToIntValueFromBoObjectType(orignalDocuments.DocObjectCode);
-            var existLines = context.Drf1.Where(x => x.DocEntry == (int)draftDocEntry).ToList();
-            var existingLinesDto = existLines.Select(x => new DocumentLineModel() { DocEntry = x.DocEntry, UomEntry = x.UomEntry, Quantity = Convert.ToDouble(x.Quantity), BaseLine = Convert.ToInt32(x.BaseLine), VisOrder = Convert.ToInt32(x.VisOrder) }).ToList();
+            var existLines = _sapContext.Drf1s.Where(x => x.DocEntry == (int)draftDocEntry).ToList();
+            var existingLinesDto = existLines.Select(x => new DocumentLineModel() { DocEntry = x.DocEntry, UomEntry = Convert.ToInt32(x.UomEntry), Quantity = Convert.ToDouble(x.Quantity), BaseLine = Convert.ToInt32(x.BaseLine), VisOrder = Convert.ToInt32(x.VisOrder) }).ToList();
             draftDoc = GetDoc(EBSU, BoObjectTypes.oDrafts, (int)draftDocEntry);
             _docLineService.AddOrUpdateLinesForGoodReceiptType(doc, orignalDocuments, draftDoc, existingLinesDto);
             Update(EBSU, draftDoc);
+        }
+
+        public void GenEntry(Company EBSU, DocumentModel doc, UserDto user)
+        {
+            SAPbobsCOM.Documents issue = (Documents)EBSU.GetBusinessObject(BoObjectTypes.oInventoryGenEntry);
+
+
+            foreach (var line in doc.Lines)
+                {
+                    
+                    issue.Lines.ItemCode = line.ItemCode;
+                    issue.Lines.Quantity = line.Quantity;
+                    issue.Lines.WarehouseCode = line.Warehouse;
+                    issue.Lines.UoMEntry = line.UomEntry;
+                }
+                issue.Reference2 = DateTime.Now.ToString("HH:mm:ss.ff");
+                issue.Lines.Rate = 1;
+                issue.Comments = "User:" + user.UserName;
+                Add(EBSU, issue);
+                int defBin = GetDefaultBinOfWhs(EBSU, doc.Lines[0].Warehouse);
+                var whsCode = doc.Lines[0].Warehouse!.ToString();
+                Add(EBSU, issue);
+
+                _stockTransferService.InsertStockTransfer(EBSU,
+                    new StockTransferModel()
+                    {
+                        FromWhsCode = whsCode, ToWhsCode = whsCode,
+                        Lines = doc.Lines.Select(x => new StockTransferLineModel()
+                        {
+                            FromWhsCode = whsCode, WhsCode = whsCode, FromBinAbsEntry = defBin,
+                            ToBinAbsEntry = x.BinAllocations.First().BinAbsEntry, ItemCode = x.ItemCode,
+                            Quantity = x.Quantity, UomEntry = x.UomEntry, UReference = x.Reference
+                        }).ToList()
+                    }, user);
+            }
+
+        public void GenExit(Company EBSU, DocumentModel doc, UserDto user)
+        {
+            SAPbobsCOM.Documents issue = (Documents)EBSU.GetBusinessObject(BoObjectTypes.oInventoryGenExit);
+           
+            foreach (var line in doc.Lines)
+            {
+                issue.Lines.ItemCode = line.ItemCode;
+                issue.Lines.Quantity = line.Quantity;
+                issue.Lines.WarehouseCode = line.Warehouse;
+                issue.Lines.UoMEntry = line.UomEntry;
+                // To bin management
+                issue.Lines.BinAllocations.BinAbsEntry = line.BinAllocations[0].BinAbsEntry;
+                issue.Lines.BinAllocations.Quantity = line.BinAllocations[0].Quantity;
+            }
+            
+            issue.Reference2 = DateTime.Now.ToString("HH:mm:ss.ff");
+                issue.Lines.Rate = 1;
+                issue.Comments = doc.Comments + ", User:" + user.UserName;
+                Add(EBSU, issue);
         }
 
     }

@@ -2,12 +2,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using EBSU_API.Helpers;
-using EBSU_API.Models.DataWareHouseModels;
 using EBSU_API.Services.SapDocServices;
+using EBSU_API.Services.SapDocServices.Interface;
 using EBSU_API.Services.SapDocServices.SapDocLinesServices;
 using EBSUStandardLibrary.MDL;
-using EBSUStandardLibrary.MDL.DocModel;
+using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.MDL.FloorFeedBack;
+using EBSUStandardLibrary.Models.DataWareHouseModels;
 using EBSUStandardLibrary.Utilities;
 using EBSUStandardLibrary.Utilities.Helper;
 using Microsoft.AspNetCore.Http;
@@ -21,6 +22,13 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class ProductionOrdersController : ControllerBase
     {
+        private readonly IProductionOrdersService _productionOrdersService;
+
+        public ProductionOrdersController(IProductionOrdersService productionOrdersService)
+        {
+            _productionOrdersService = productionOrdersService;
+        }
+
         [HttpPost]
         [Route("GenerateWorkOrdersFromOrdr")]
         public IActionResult GenerateWorkOrders([FromBody] UniversalDto<int> data)
@@ -34,7 +42,7 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
-                OworService.Instance.GenerateWorkOrdersFromOrdr(EBSU, docEntry);
+                _productionOrdersService.GenerateWorkOrdersFromOrdr(EBSU, docEntry);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -50,6 +58,14 @@ namespace EBSU_API.Controllers
 
             }
         }
+        [HttpGet]
+        [Route("GetExpectedNewRoutingProductionOrder/{docEntry}/{date}/{typeofRouting}")]
+        public IActionResult GetExpectedNewRoutingProductionOrder(int docEntry, DateTime date, char typeOfRouting = 'S')
+        {
+            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
+            Company EBSU = connectionCompany.company;
+            return Ok(WebHelper.Instance.SerializeObject(_productionOrdersService.GetExpectedNewRoutingProductionOrder(EBSU, docEntry, date, typeOfRouting)));
+        }
 
         [HttpPut]
         [Route("UpdateResourceStatusOfOWOR")]
@@ -64,7 +80,7 @@ namespace EBSU_API.Controllers
 
             try
             {
-                OworService.Instance.UpdateResourceStatusOfOwor(EBSU, doc);
+                _productionOrdersService.UpdateResourceStatus(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -91,7 +107,7 @@ namespace EBSU_API.Controllers
             {
                 using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
                 Company EBSU = connectionCompany.company;
-                OworService.Instance.AddReleaseQty(EBSU, doc);
+                _productionOrdersService.AddReleaseQty(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -117,7 +133,7 @@ namespace EBSU_API.Controllers
             {
                 using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
                 Company EBSU = connectionCompany.company;
-                OworService.Instance.UpdateResourceDate(EBSU, doc);
+                _productionOrdersService.UpdateResourceDate(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -134,33 +150,32 @@ namespace EBSU_API.Controllers
             }
 
         }
-        [HttpGet]
-        [Route("GetProductionOrderLineByDocEntry/{docEntry}")]
-        public IActionResult GetProductionOrderLineByDocEntry(int docEntry)
-        {
-            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
-            try
-            {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
-                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(
-                    WebHelper.Instance.SerializeObject(
-                        Wor1Service.Instance.GetProductionOrderLineByDocEntry(EBSU, docEntry)
-                    )));
-                return result.ResponseObject;
-            }
-            catch (Exception e)
-            {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
-                Logger.Log(e.Message);
-                return result.ResponseObject;
-            }
+        //[HttpGet]
+        //[Route("GetProductionOrderLineByDocEntry/{docEntry}")]
+        //public IActionResult GetProductionOrderLineByDocEntry(int docEntry)
+        //{
+        //    MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+        //    try
+        //    {
+        //        using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
+        //        Company EBSU = connectionCompany.company;
+        //        result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(
+        //            WebHelper.Instance.SerializeObject(Wor1Service.Instance.GetProductionOrderLineByDocEntry(EBSU, docEntry)
+        //            )));
+        //        return result.ResponseObject;
+        //    }
+        //    catch (Exception e)
+        //    {
+        //        result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+        //        Logger.Log(e.Message);
+        //        return result.ResponseObject;
+        //    }
 
 
-        }
+        //}
         [HttpPut]
-        [Route("StartOwor")]
-        public IActionResult StartOwor([FromBody] UniversalDto<int> data)
+        [Route("StartProductionOrder")]
+        public IActionResult StartProductionOrder([FromBody] UniversalDto<int> data)
         {
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             var docEntry = data.Object;
@@ -168,9 +183,9 @@ namespace EBSU_API.Controllers
             {
                 using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
                 Company EBSU = connectionCompany.company;
-
-
-                FloorFeedBackService.Instance.StartOwor(EBSU, docEntry);
+                ProductionOrders po = _productionOrdersService.GetDoc(EBSU, docEntry);
+                _productionOrdersService.UpdateStatusOwor(po, "R");
+                _productionOrdersService.Update(EBSU, po);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -187,8 +202,8 @@ namespace EBSU_API.Controllers
             }
         }
         [HttpPut]
-        [Route("UpdateOWORDate")]
-        public IActionResult UpdateOWORDate([FromBody] UniversalDto<UpdateOworDto> data)
+        [Route("UpdateProductionOrderDate")]
+        public IActionResult UpdateProductionOrderDate([FromBody] UniversalDto<UpdateOworDto> data)
         {
             var updateDoc = data.Object;
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
@@ -197,7 +212,7 @@ namespace EBSU_API.Controllers
                 using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
                 Company EBSU = connectionCompany.company;
 
-                    OworService.Instance.UpdateOWORDate(EBSU, updateDoc);
+                _productionOrdersService.UpdateDate(EBSU, updateDoc);
                 
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
@@ -227,7 +242,7 @@ namespace EBSU_API.Controllers
                 Company EBSU = connectionCompany.company;
 
 
-                OworService.Instance.ChangeRoutingDocumentProductionOrder(EBSU, updateDoc);
+                _productionOrdersService.ChangeRoutingDocumentProductionOrder(EBSU, updateDoc);
                 
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;

@@ -12,16 +12,13 @@ namespace EBSU_API.Services.SapDocServices
 {
     public class PackageService
     {
-        private IConfigurationRoot appSettings { get; set; }
 
         public PackageService()
         {
-
-            appSettings = ConnectionFactory.Instance.appSettings;
+            
 
         }
 
-        public static PackageService Instance { get; } = new PackageService();
 
 
         public void AddPackagesToDocFromOriginDoc(Documents doc, Documents orignalDocuments)
@@ -34,7 +31,7 @@ namespace EBSU_API.Services.SapDocServices
                 var itemPerPkg = orignalDocuments.Lines.Quantity / orignalDocuments.Lines.PackageQuantity;
                 if (itemPerPkg % 1 != 0)
                     throw new Exception("There is an error with the doc with docEntry: " + doc.DocEntry +
-                                        "itemCode: " + orignalDocuments.Lines.ItemCode);
+                                        "itemCode: " + orignalDocuments.Lines.ItemCode+" itemPerPkg is not Valid");
 
                 for (int l = 0; l < pkgCount; l++)
                 {

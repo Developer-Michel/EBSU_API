@@ -11,19 +11,20 @@ namespace EBSU_API.Controllers
     [Route("api/[controller]")]
     [ApiController]
     public class ExceptionController : Controller
-    {
-        [HttpPost]
-        [Route("InsertNewException")]
-        public IActionResult InsertStockTransfer([FromBody] ExceptionErrorDTO exception)
-        {
-            Console.WriteLine(exception);
-            return Ok(ExceptionService.Instance.addNewException(exception));
-        }
-        [HttpGet]
-        [Route("GetAllException")]
-        public IActionResult GetAllExceptionError()
-        {
-            return Ok(ExceptionService.Instance.getAllException());
-        }
+    {//a regarder dans transapp android
+        //private readonly IException
+        //[HttpPost]
+        //[Route("InsertNewException")]
+        //public IActionResult InsertStockTransfer([FromBody] ExceptionErrorDTO exception)
+        //{
+        //    Console.WriteLine(exception);
+        //    return Ok(ExceptionService.Instance.addNewException(exception));
+        //}
+        //[HttpGet]
+        //[Route("GetAllException")]
+        //public IActionResult GetAllExceptionError()
+        //{
+        //    return Ok(ExceptionService.Instance.getAllException());
+        //}
     }
 }

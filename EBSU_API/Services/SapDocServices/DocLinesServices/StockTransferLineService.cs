@@ -1,54 +1,55 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using EBSUStandardLibrary.MDL.DocModel;
-using Microsoft.Extensions.Configuration;
+﻿using EBSU_API.Services.SapDocServices.Interface;
+using EBSUStandardLibrary.MDL.Login;
+using EBSUStandardLibrary.MDL.SapModel.StockTransfers;
 using SAPbobsCOM;
 
-namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
+namespace EBSU_API.Services.SapDocServices.DocLinesServices
 {
-    public class StockTransferLineService
+    public class StockTransferLineService: IStockTransferLineService
     {
-        private IConfigurationRoot appSettings { get; set; }
-        private Wor4Service wor4Service;
-        private ObinService obinService;
+
 
         private StockTransferLineService()
         {
-            var configurationBuilder = new ConfigurationBuilder();
-            var path = Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json");
-            configurationBuilder.AddJsonFile(path, false);
-            appSettings = configurationBuilder.Build();
-            wor4Service = Wor4Service.Instance;
-            obinService = ObinService.Instance;
-
         }
 
-        public static StockTransferLineService Instance { get; } = new StockTransferLineService();
 
 
 
 
-        internal void AddLine(StockTransfer doc, DocumentLineModel line)
+        public void AddLine(StockTransfer stockTransfer, StockTransferLineModel line)
         {
 
-            doc.Lines.WarehouseCode = line.Warehouse;
-            doc.Lines.FromWarehouseCode = line.FromWarehouseCode;
-            doc.Lines.Quantity = line.Quantity;
-            doc.Lines.ItemCode = line.ItemCode;
-            if (line.UomEntry != null)
-                doc.Lines.UoMEntry = Convert.ToInt32(line.UomEntry);
-            doc.Lines.Add();
+            stockTransfer.Lines.Quantity = line.Quantity;
+            stockTransfer.Lines.ItemCode = line.ItemCode;
+            stockTransfer.Lines.WarehouseCode = line.WhsCode;
+            stockTransfer.Lines.FromWarehouseCode = line.FromWhsCode;
+            stockTransfer.Lines.UoMEntry = Convert.ToInt32(line.UomEntry);
+         
+            //From Which bin?
+            if (line.FromBinAbsEntry > 0)
+            {
+                stockTransfer.Lines.BinAllocations.BinActionType = SAPbobsCOM.BinActionTypeEnum.batFromWarehouse;
+                stockTransfer.Lines.BinAllocations.BinAbsEntry = line.FromBinAbsEntry;
+                stockTransfer.Lines.BinAllocations.Quantity = line.Quantity;
+                stockTransfer.Lines.BinAllocations.AllowNegativeQuantity = SAPbobsCOM.BoYesNoEnum.tNO;
+                stockTransfer.Lines.BinAllocations.Add();
+            }
+            //To which bin?
+            if (line.ToBinAbsEntry > 0)
+            {
+                stockTransfer.Lines.BinAllocations.BinActionType = SAPbobsCOM.BinActionTypeEnum.batToWarehouse;
+                stockTransfer.Lines.BinAllocations.BinAbsEntry = line.ToBinAbsEntry;
+                stockTransfer.Lines.BinAllocations.Quantity = line.Quantity;
+                string uRef = "UserRef:" + line.UReference;
+                stockTransfer.Lines.UserFields.Fields.Item("U_Reference").Value = uRef.Substring(0, uRef.Length > 75 ? 75 : uRef.Length);
+            }
+            stockTransfer.Lines.Add();
 
         }
-        public void AddLinesToDocument(StockTransfer doc, List<DocumentLineModel> docLines)
+        public void AddLinesToDocument(StockTransfer doc, List<StockTransferLineModel> docLines)
         {
             doc.Lines.SetCurrentLine(0);
-            Debug.Write(doc.Lines.Count);
-            Debug.WriteLine(doc.Lines.ItemCode);
 
             if (doc.Lines.ItemCode != "")
             {
@@ -63,7 +64,7 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
             }
         }
 
-        public void UpdateLines(StockTransfer doc, List<DocumentLineModel> lines)
+        public void UpdateLines(StockTransfer doc, List<StockTransferLineModel> lines)
         {
             foreach (var line in lines)
             {
@@ -71,20 +72,19 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
                 UpdateLine(doc, line);
             }
         }
-        public void UpdateLine(StockTransfer doc, DocumentLineModel line)//line must have visorder set
+        public void UpdateLine(StockTransfer doc, StockTransferLineModel line)//line must have visorder set
         {
             doc.Lines.SetCurrentLine(line.VisOrder);
-            if (line.Warehouse != null)
-                doc.Lines.WarehouseCode = line.Warehouse;
-            if (line.Warehouse != null)
-                doc.Lines.FromWarehouseCode = line.FromWarehouseCode;
-           
+            if (line.WhsCode != null)
+                doc.Lines.WarehouseCode = line.WhsCode;
+            if (line.WhsCode != null)
+                doc.Lines.FromWarehouseCode = line.FromWhsCode;
             if (line.UomEntry != null)
                 doc.Lines.UoMEntry = Convert.ToInt32(line.UomEntry);
             doc.Lines.Quantity = line.Quantity;
         }
 
-        public void RemoveLinesOfDocument(StockTransfer doc, List<DocumentLineModel> lines)
+        public void RemoveLinesOfDocument(StockTransfer doc, List<StockTransferLineModel> lines)
         {
             foreach (var line in lines)
             {
@@ -93,7 +93,7 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
             }
         }
 
-        private void RemoveLine(StockTransfer doc, DocumentLineModel line)
+        public void RemoveLine(StockTransfer doc, StockTransferLineModel line)
         {
             doc.Lines.SetCurrentLine(line.VisOrder);
             doc.Lines.Delete();

@@ -8,9 +8,17 @@ build_property.PlatformNeutralAssembly =
 build_property._SupportedPlatformList = Linux,macOS,Windows
 build_property.RootNamespace = EBSU_API
 build_property.RootNamespace = EBSU_API
-build_property.ProjectDir = D:\Repos\EBSU_API2\EBSU_API\
+build_property.ProjectDir = E:\repos\EBSU_API2\EBSU_API\
 build_property.RazorLangVersion = 6.0
 build_property.SupportLocalizedComponentNames = 
 build_property.GenerateRazorMetadataSourceChecksumAttributes = 
-build_property.MSBuildProjectDirectory = D:\Repos\EBSU_API2\EBSU_API
+build_property.MSBuildProjectDirectory = E:\repos\EBSU_API2\EBSU_API
 build_property._RazorSourceGeneratorDebug = 
+
+[E:/repos/EBSU_API2/EBSU_API/Views/About/About.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWJvdXRcQWJvdXQuY3NodG1s
+build_metadata.AdditionalFiles.CssScope = 
+
+[E:/repos/EBSU_API2/EBSU_API/Views/Packing/PackingSlip.cshtml]
+build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGFja2luZ1xQYWNraW5nU2xpcC5jc2h0bWw=
+build_metadata.AdditionalFiles.CssScope = 

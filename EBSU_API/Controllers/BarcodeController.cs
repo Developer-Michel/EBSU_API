@@ -1,6 +1,8 @@
-﻿using System.Web.Helpers;
+﻿
 using EBSU_API.Services;
 using EBSUStandardLibrary.MDL.DataStructure;
+using EBSUStandardLibrary.Services;
+using EBSUStandardLibrary.Services.Interface;
 using EBSUStandardLibrary.Utilities.Helper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -12,18 +14,23 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class BarcodeController : ControllerBase
     {
+        private readonly IBarcodeService _barcodeService;
+        public BarcodeController(IBarcodeService barcodeService)
+        {
+            _barcodeService = barcodeService;
+        }
         [HttpGet]
         [Route("IsBarcodeValid/{barcode}")]
         public IActionResult IsBarcodeValid(string barcode)
         {
-            return Ok(WebHelper.Instance.SerializeObject(BarcodeService.Instance.IsBarcodeNotAlreadyUsed(barcode)));
+            return Ok(WebHelper.Instance.SerializeObject(_barcodeService.IsBarcodeNotAlreadyUsed(barcode)));
         }
 
         [HttpPost]
         [Route("PostBarcode")]
         public IActionResult PostBarcode([FromBody] BarcodeDTO body)
         {
-            BarcodeService.Instance.PostBarcode(body.Barcode);
+            _barcodeService.PostBarcode(body.Barcode);
             return Ok(WebHelper.Instance.SerializeObject(true));
         }
     }

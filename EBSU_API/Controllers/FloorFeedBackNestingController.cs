@@ -6,13 +6,13 @@ using Microsoft.AspNetCore.Cors;
 using System.Threading.Tasks;
 using EBSU_API.Helpers;
 using EBSU_API.Models;
-using EBSU_API.Models.DataWareHouseModels;
-using EBSU_API.Models.SapModels;
+using EBSU_API.Services.Interface;
 using EBSU_API.Services.SapDocServices;
 using EBSU_API.Services.SapDocServices.SapDocLinesServices;
 using EBSUStandardLibrary.MDL;
-using EBSUStandardLibrary.MDL.DocModel;
+using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.MDL.FloorFeedBack;
+using EBSUStandardLibrary.Models.DataWareHouseModels;
 using EBSUStandardLibrary.Utilities;
 using EBSUStandardLibrary.Utilities.Helper;
 using Newtonsoft.Json.Linq;
@@ -24,21 +24,38 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class FloorFeedBackNestingController : Controller
     {
+        private readonly IFloorFeedBackService _floorFeedBackService;
+
+        public FloorFeedBackNestingController(IFloorFeedBackService floorFeedBackService)
+        {
+            _floorFeedBackService = floorFeedBackService;
+        }
+
         [HttpPut]
         [Route("StartNesting")]
-        public IActionResult StartNesting([FromBody] NestingDocumentDTO dto)
+        public IActionResult StartNesting([FromBody] UniversalDto<NestingDocumentDTO> data)
         {
             using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
             Company EBSU = connectionCompany.company;
-
-            int docEntry = dto.DocEntry;
-            int userId = dto.UserId;
-            MethodResponse<string> result = FloorFeedBackService.Instance.ReleaseNesting(EBSU, docEntry, userId);
-            if (result.Succeed)
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
             {
-                return Ok(WebHelper.Instance.SerializeObject("SUCCES: " + result.ResponseObject));
+                _floorFeedBackService.ReleaseNesting(EBSU, doc.DocEntry);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                return result.ResponseObject;
             }
-            return new ObjectResult(result.ResponseObject) { StatusCode = 512 };
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+
+            }
         }
         [HttpPost]
         [Route("AddProductionQtyScie")]
@@ -50,7 +67,7 @@ namespace EBSU_API.Controllers
             {
                 using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
                 Company EBSU = connectionCompany.company;
-                FloorFeedBackService.Instance.AddOporReleaseQtyForSaw(EBSU,doc);
+                _floorFeedBackService.AddOporReleaseQtyForSaw(EBSU,doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -76,7 +93,7 @@ namespace EBSU_API.Controllers
             {
                 using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
                 Company EBSU = connectionCompany.company;
-                FloorFeedBackService.Instance.CreateSawNesting(EBSU, doc);
+                _floorFeedBackService.CreateSawNesting(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -104,7 +121,7 @@ namespace EBSU_API.Controllers
             {
                 using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
                 Company EBSU = connectionCompany.company;
-                FloorFeedBackService.Instance.CreateWorkOrderAfterNestingCreation(EBSU, generateDto);
+                _floorFeedBackService.CreateWorkOrderAfterNestingCreation(EBSU, generateDto);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -119,23 +136,31 @@ namespace EBSU_API.Controllers
 
             }
         }
-        //[HttpPost]
-        //[Route("CompleteProductionScie")]
-        //public IActionResult CompleteProductionScie([FromBody] JObject data)
-        //{
-        //    int docEntry = Convert.ToInt32(data["docEntry"]);
-        //    string itemCode = data["itemCode"].ToString();
-        //    int stageId = Convert.ToInt32(data["stageId"]);
-        //    int userId = Convert.ToInt32(data["userId"]);
-        //    string status = data["status"].ToString();
-        //    //double qty = OworService.Instance.GetDoc(docEntry).PlannedQuantity;
-        //    //KeyValuePair<bool, string> result1 = OworService.Instance.AddReleaseQty(docEntry, itemCode, stageId, qty, userId);
-        //    KeyValuePair<bool, string> result = OworService.Instance.UpdateResourceStatusOfOwor(docEntry, itemCode, stageId, status, userId);
-        //    if (result.Key)
-        //    {
-        //        return Ok(WebHelper.Instance.SerializeObject("SUCCES: " + result.Value));
-        //    }
-        //    return new ObjectResult(result.Value) { StatusCode = 512 };
-        //}
+        [HttpPost]
+        [Route("CompleteNesting")]
+        public IActionResult CompleteNesting(UniversalDto<int> data)
+        {
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            int docEntry = data.Object;
+            try
+            {
+             
+            //double qty = OworService.Instance.GetDoc(docEntry).PlannedQuantity;
+            //KeyValuePair<bool, string> result1 = OworService.Instance.AddReleaseQty(docEntry, itemCode, stageId, qty, userId);
+            _floorFeedBackService.CompleteNesting(docEntry);
+            result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+            return result.ResponseObject;
+            }
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = "MIC", Definition = $"DocEntry {docEntry}  Comment: {result.ResponseMessage}", Succeed = result.Succeed });
+
+            }
+        }
     }
 }

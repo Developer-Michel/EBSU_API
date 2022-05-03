@@ -44,30 +44,5 @@ namespace EBSU_API.Controllers
 
             return Ok(ConvesionService.Instance.GetPaletteDefaults(EBSU));
         }
-
-        // GET api/<ConversionController>/5
-        [HttpGet("{id}")]
-        public string Get(int id)
-        {
-            return "";
-        }
-
-        // POST api/<ConversionController>
-        [HttpPost]
-        public void Post([FromBody] string value)
-        {
-        }
-
-        // PUT api/<ConversionController>/5
-        [HttpPut("{id}")]
-        public void Put(int id, [FromBody] string value)
-        {
-        }
-
-        // DELETE api/<ConversionController>/5
-        [HttpDelete("{id}")]
-        public void Delete(int id)
-        {
-        }
     }
 }

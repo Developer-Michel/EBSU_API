@@ -8,6 +8,7 @@ using System;
 using EBSU_API.Helpers;
 using SAPbobsCOM;
 using System.Collections.Generic;
+using EBSU_API.Services.Interface;
 
 // For more information on enabling Web API for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
 
@@ -17,16 +18,25 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class EBSUAchatAutomatise : ControllerBase
     {
+        private readonly IAchatAutomatiseService _achatAutomatiseService;
+
+        private readonly ISAPAchatAutomatiseSerivce _sapAchatAutomatiseSerivce;
         // GET: api/<EBSUAchatAutomatise>
 
         // GET api/<ItemController>/5
+        public EBSUAchatAutomatise(IAchatAutomatiseService achatAutomatiseService, ISAPAchatAutomatiseSerivce sapAchatAutomatiseSerivce)
+        {
+            _achatAutomatiseService = achatAutomatiseService;
+            _sapAchatAutomatiseSerivce = sapAchatAutomatiseSerivce;
+        }
+
         [HttpGet]
         [Route("GetOnglets")]
         public ActionResult RetournerListeOnglets()
         {
             try
             {
-                return Ok(AchatAutomatiseService.Instance.RetournerListeOnglets());
+                return Ok(_achatAutomatiseService.RetournerListeOnglets());
             }
             catch (Exception ex)
             {
@@ -44,7 +54,7 @@ namespace EBSU_API.Controllers
             {
                 //return Ok(AchatAutomatiseService.Instance.RetournerListeCategorie().Result);
                 using var company = ConnectionFactory.Instance.GetLooseCompany();
-                return Ok(SAPAchatAutomatiseService.Instance.RetournerListeCategorie(company.company).Result);
+                return Ok(_sapAchatAutomatiseSerivce.RetournerListeCategorie(company.company).Result);
                 
             }
             catch (Exception ex)
@@ -59,14 +69,14 @@ namespace EBSU_API.Controllers
         [Route("InsertOnglet")]
         public void InsertNewOnglet([FromBody] Onglet value)
         {
-            AchatAutomatiseService.Instance.InsertNouveauOngletToSQL(value);
+            _achatAutomatiseService.InsertNouveauOngletToSQL(value);
         }
         
         [HttpGet]
         [Route("AjouterUnOnglet/OngletName")]
         public ActionResult AjouterUnOnglet(string OngletName)
         {
-            AchatAutomatiseService.Instance.InsertNouveauOngletToJSON(OngletName);
+            _achatAutomatiseService.InsertNouveauOngletToJSON(OngletName);
             return Ok();
         }
 
@@ -74,7 +84,7 @@ namespace EBSU_API.Controllers
         [Route("SaveOnglets")]
         public ActionResult SaveOnglets([FromBody] List<Onglet> onglets)
         {
-            _ = AchatAutomatiseService.Instance.SaveOngletsListAsync(onglets);
+            _ = _achatAutomatiseService.SaveOngletsListAsync(onglets);
             return Ok();
         }
 
@@ -85,7 +95,7 @@ namespace EBSU_API.Controllers
         {
             try
             {
-                return Ok(AchatAutomatiseService.Instance.RetournerListeInventaireAsync().Result);
+                return Ok(_achatAutomatiseService.RetournerListeInventaireAsync().Result);
 
             //return Ok(AchatAutomatiseService.Instance.RetournerListeInventaire());
             }
@@ -102,7 +112,7 @@ namespace EBSU_API.Controllers
         [Route("GetBOM/Document")]
         public ActionResult RetournerListeByDocument(string Document)
         {
-            return Ok(AchatAutomatiseService.Instance.RetournerListeDocument(Document).Result);
+            return Ok(_achatAutomatiseService.RetournerListeDocument(Document).Result);
         }
         //Récemment ajouté pour retourner les Wharehouses.
         [HttpGet]
@@ -112,7 +122,7 @@ namespace EBSU_API.Controllers
             using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
             Company EBSU = connectionCompany.company;
 
-            return Ok(AchatAutomatiseService.Instance.RetournerListeOWHS_Wharehouses(EBSU));
+            return Ok(_achatAutomatiseService.RetournerListeOWHS_Wharehouses(EBSU));
         }
         //Récemment ajouté pour retourner les  devises.
         [HttpGet]
@@ -122,7 +132,7 @@ namespace EBSU_API.Controllers
             using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
             Company EBSU = connectionCompany.company;
 
-            return Ok(AchatAutomatiseService.Instance.RetournerListeOCRN_Devises(EBSU));
+            return Ok(_achatAutomatiseService.RetournerListeOCRN_Devises(EBSU));
         }
         //Récemment ajouté pour retourner les  langues.
         [HttpGet]
@@ -132,7 +142,7 @@ namespace EBSU_API.Controllers
             using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
             Company EBSU = connectionCompany.company;
 
-            return Ok(AchatAutomatiseService.Instance.RetournerListeOLNG_Languages(EBSU));
+            return Ok(_achatAutomatiseService.RetournerListeOLNG_Languages(EBSU));
         }
         //Récemment ajouté pour retourner les  langues.
         [HttpGet]
@@ -142,7 +152,7 @@ namespace EBSU_API.Controllers
             using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
             Company EBSU = connectionCompany.company;
 
-            return Ok(AchatAutomatiseService.Instance.RetournerListeOCTG_PaymentTerms(EBSU));
+            return Ok(_achatAutomatiseService.RetournerListeOCTG_PaymentTerms(EBSU));
         }
         //Retourner une liste de termes de paiements
         [HttpGet]
@@ -152,14 +162,14 @@ namespace EBSU_API.Controllers
             using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
             Company EBSU = connectionCompany.company;
 
-            return Ok(AchatAutomatiseService.Instance.RetournerListeOSHP_TransportMethod(EBSU));
+            return Ok(_achatAutomatiseService.RetournerListeOSHP_TransportMethod(EBSU));
         }
         [HttpGet]
         //This method returns the last price of a bought item depending on the itemcode and the cardcode
         [Route("GetLastPurchasePrice")]
         public ActionResult RetournerDernierPrixAchat(String CardCode, String ItemCode)
         {
-            return Ok(AchatAutomatiseService.Instance.RetournerDernierPrixAchat(CardCode, ItemCode));
+            return Ok(_achatAutomatiseService.RetournerDernierPrixAchat(CardCode, ItemCode));
         }
         //this method is used just to create po
         [HttpPut]
@@ -169,7 +179,7 @@ namespace EBSU_API.Controllers
             using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
             Company EBSU = connectionCompany.company;
 
-            return Ok(value: AchatAutomatiseService.Instance.InsertPO(EBSU, tph));
+            return Ok(_achatAutomatiseService.InsertPO(EBSU, tph));
         }
         [HttpGet]
         [Route("GetLastReferenceNumber")]
@@ -178,7 +188,7 @@ namespace EBSU_API.Controllers
             using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
             Company EBSU = connectionCompany.company;
 
-            return Ok(AchatAutomatiseService.Instance.ReturnReferenceNumberIncrementedToUser(EBSU));
+            return Ok(_achatAutomatiseService.ReturnReferenceNumberIncrementedToUser(EBSU));
         }
 
         [HttpGet]

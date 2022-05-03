@@ -6,8 +6,9 @@ using System.Threading.Tasks;
 using EBSU_API.Helpers;
 using EBSU_API.Services;
 using EBSU_API.Services.SapDocServices;
+using EBSU_API.Services.SapDocServices.DocLinesServices;
 using EBSU_API.Services.SapDocServices.SapDocLinesServices;
-using EBSUStandardLibrary.MDL.DocModel;
+using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.Utilities.Converter;
 using EBSUStandardLibrary.Utilities.Helper;
 using SAPbobsCOM;
@@ -18,6 +19,11 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class StockTransferController : Controller
     {
+        public StockTransferController()
+        {
+
+        }
+
 
         [HttpPost]
         [Route("CreateDoc")]

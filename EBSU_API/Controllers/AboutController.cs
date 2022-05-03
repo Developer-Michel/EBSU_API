@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using EBSU_API.Helpers;
 using EBSU_API.Models;
 using EBSU_API.Services;
+using EBSUStandardLibrary.Models;
 using EBSUStandardLibrary.Utilities.Helper;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +16,13 @@ namespace EBSU_API.Controllers
 {
     public class AboutController : Controller
     {
+        private readonly DWHContext _context;
+
+        public AboutController(DWHContext context)
+        {
+            _context = context;
+        }
+
         [HttpGet]
         [Route("")]
         public IActionResult About()
@@ -41,12 +48,11 @@ namespace EBSU_API.Controllers
         [Route("GetCompanyDataTime")]
         public IActionResult GetCompanyDataTime()
         {
-            using DWHContext context = new DWHContext();
             var TimeNow=DateTime.Now;
             DateTime a = DateTime.UtcNow;
             var oldestTime = new DateTime(a.Year, a.Month, a.Day, a.Hour, a.Minute, 0, a.Kind).AddMinutes(-30);
             Debug.WriteLine(oldestTime);
-            var timeByMinuteFromDB = context.CompanyTimeData.ToList()
+            var timeByMinuteFromDB = _context.CompanyTimeData.ToList()
                 .Where(x => x.Time >= oldestTime && Environment.MachineName == x.MachineName).GroupBy(
                     x =>
                     {
@@ -107,7 +113,6 @@ namespace EBSU_API.Controllers
             appSettings = configurationBuilder.Build();
             sqlServer = appSettings["SQLServer"];
             sapDatabase= appSettings["SAPDatabase"];
-            version= Startup.apiVersion.ToString();
             sqlUser = appSettings["SQLUser"];
 
         }
