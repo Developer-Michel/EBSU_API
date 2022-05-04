@@ -1,5 +1,4 @@
 ﻿//using System.Runtime.InteropServices.WindowsRuntime;
-using EBSU_API.Models.SapModelsStruct;
 using EBSU_API.Services;
 using EBSU_API.Services.SapDocServices;
 using EBSU_API.Services.SapDocServices.SapDocLinesServices;
@@ -15,10 +14,11 @@ using EBSU_API.Services.SapDocServices.Interface;
 using EBSUStandardLibrary.MDL.SapModel.DocLineModel;
 using EBSUStandardLibrary.MDL.SapModel.ResourceHierarchy;
 using EBSUStandardLibrary.Models;
+using EBSUStandardLibrary.Models.SapModelsStruct;
 
 namespace EBSU_API.Controllers
 {
-    public class FloorFeedBackServiceL:IFloorFeedBackService
+    public class FloorFeedBackService:IFloorFeedBackService
     {
         private readonly SapContext _context;
         private readonly IProductionOrdersService _productionOrdersService;
@@ -55,7 +55,6 @@ namespace EBSU_API.Controllers
 
         public int CreateWorkOrderAfterNestingCreation(Company EBSU, GenerateProductionOrdersDto generateDto)
         {
-            using SapContext context = new SapContext();
             var docEntry =
                 _productionOrdersService.GenerateWorkOrdersFromNothing(EBSU,new ProductionOrdersModel(){ItemCode = generateDto.ItemCode,
                     StartDate = generateDto.Date,
@@ -65,13 +64,13 @@ namespace EBSU_API.Controllers
 
 
             _productionOrdersService.ChangeRoutingDocumentProductionOrder(EBSU,new UpdateOworDto(){DocEntry = docEntry, WhsCode = generateDto.WhsCode });
-            var wor4s = context.Wor4s.Where(x => x.DocEntry == docEntry).ToList();
+            var wor4s = _context.Wor4s.Where(x => x.DocEntry == docEntry).ToList();
             foreach (var wor4 in wor4s)
             {
                 wor4.UDfltFromBinCode = generateDto.FromBinCode;
-                context.Update(wor4);
+                _context.Update(wor4);
             }
-            var i = context.SaveChanges();
+            var i = _context.SaveChanges();
             return docEntry;
         }
         public void CreateSawNesting(Company EBSU,GenerateNestingDTO dto)
@@ -82,7 +81,7 @@ namespace EBSU_API.Controllers
             _productionOrdersService.ChangeRoutingDocumentProductionOrder(EBSU, new UpdateOworDto(){DocEntry = docEntry,WhsCode = dto.WhsCode}, resourceTimeConverter);
             po.GetByKey(docEntry);
 
-            Documents doc = _documentService.CreateDoc(EBSU,
+            var newOporDocEntry = _documentService.CreateDoc(EBSU,
                 new DocumentModel
                 {
                     CardCode = "F0000041",
@@ -92,12 +91,10 @@ namespace EBSU_API.Controllers
                     Series = 62,
                     ObjectType = "P"
                 });
-            _docLineService.AddLinesToDocument(doc, dto.Items);
-            _documentService.Add(EBSU, doc);
             po.Lines.SetCurrentLine(po.Lines.Count - 1);
             po.Lines.ItemNo = dto.MelamineCode;
             po.UserFields.Fields.Item("U_WorkOrderRef").Value =
-                $"{_context.Opors.First(x => x.DocEntry.ToString() == EBSU.GetNewObjectKey()).DocNum}";
+                $"{_context.Opors.First(x => x.DocEntry == newOporDocEntry).DocNum}";
             _productionOrdersService.Update(EBSU, po);
             var wor4 = _context.Wor4s.First(x => x.DocEntry == docEntry);
             wor4.UDfltFromBinCode = dto.FromBinCode;
@@ -127,7 +124,6 @@ namespace EBSU_API.Controllers
             var watch = new System.Diagnostics.Stopwatch();
 
             watch.Start();
-            using SapContext context = new SapContext();
             Debug.WriteLine("GetPurchaseOrderRequestMrpData started");
             lock (allDocNotFilter)
             lock (allDocNotFilter)
@@ -251,7 +247,6 @@ namespace EBSU_API.Controllers
 
             watch.Start();
             Debug.WriteLine("GetSellOrderMrpData started");
-            using SapContext context = new SapContext();
             lock (allDocNotFilter)
                 allDocNotFilter.AddRange( sellsOrderLineDemands.Select(x => new DocByQty { docEntry = string.Concat(x.DocEntry,$".{x.LineNum}"), qty = -x.Quantity, docType = "RDR1", date = x.ShipDate, groupType = 'D', reference = x.NumAtCard, whsCode = x.WhsCode, itemCode = x.ItemCode }).ToList());
             watch.Stop();
@@ -262,7 +257,6 @@ namespace EBSU_API.Controllers
             var watch = new System.Diagnostics.Stopwatch();
 
             watch.Start();
-            using SapContext context = new SapContext();
             List<DocByQty> allDocNotFilter = new List<DocByQty>();
             DocLineStruct[] sellsOrderLineDemands = _inMemoryDao.GetOpenRdr1().Where(x =>
                 whsCodes.Contains(x.WhsCode) && x.ShipDate <= endDate && x.ShipDate >= startDate &&
@@ -324,9 +318,11 @@ namespace EBSU_API.Controllers
             return allDocNotFilter;
         }
 
-        public void CompleteNesting(int docEntry)
+        public void CompleteNesting(Company EBSU,int docEntry)
         {
-            _productionOrdersService.GetDoc()
+            var po = _productionOrdersService.GetDoc(EBSU,docEntry);
+            _productionOrdersService.UpdateStatusOwor(po,"C");
+            _productionOrdersService.Update(EBSU,po);
         }
     }
 }

@@ -1,23 +1,11 @@
-﻿using EBSU_API.Services;
-
-
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using EBSU_API.DAO;
-using EBSU_API.Helpers;
-using EBSU_API.Services.SapDocServices;
+﻿using EBSU_API.Helpers;
 using EBSU_API.Services.SapDocServices.Interface;
-using EBSU_API.Services.SapDocServices.SapDocLinesServices;
 using EBSUStandardLibrary.MDL;
 using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.Models.DataWareHouseModels;
 using EBSUStandardLibrary.Utilities;
-using EBSUStandardLibrary.Utilities.Converter;
 using EBSUStandardLibrary.Utilities.Helper;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 using SAPbobsCOM;
 
 namespace EBSU_API.Controllers
@@ -26,15 +14,14 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class DocumentController : Controller
     {
-        private readonly IInmemoryDao _inmemoryDao;
         private readonly IDocumentService _documentService;
-        private readonly IDocumentLineService _documentLineService;
+        private Company EBSU;
 
-        public DocumentController(IInmemoryDao inmemoryDao, IDocumentService documentService, IDocumentLineService documentLineService)
+        public DocumentController(IDocumentService documentService, ConnectionFactory connectionFactory)
         {
-            _inmemoryDao = inmemoryDao;
             _documentService = documentService;
-            _documentLineService = documentLineService;
+            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
         }
 
         [HttpGet]
@@ -62,12 +49,7 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
-                var sapDoc = _documentService.CreateDoc(EBSU, doc);
-                _documentLineService.AddLinesToDocument(sapDoc, doc.Lines);
-                _documentService.Add(EBSU, sapDoc);
-                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(_documentService.CreateDoc(EBSU, doc)));
                 return result.ResponseObject;
             }
             catch (Exception e)
@@ -90,15 +72,7 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
-                var sapDoc = _documentService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-                if (doc.Lines != null)
-                {
-                    _documentLineService.AddLinesToDocument(sapDoc, doc.Lines);
-                }
-
-                _documentService.Update(EBSU, sapDoc);
+                _documentService.AddLinesToDoc(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -122,20 +96,9 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
-
-                var sapDoc = _documentService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
                 string definition = "";
-                if (doc.Lines != null)
-                {
-                    _documentLineService.RemoveLinesOfDocument(sapDoc, doc.Lines);
-                    for (var i = 0; i < doc.Lines.Count; i++)
-                    {
-                        definition += $"DocEntry: {doc.DocEntry}, {doc.ObjectType}  - ItemCode: {doc.Lines[i].ItemCode} - Line removed ||";
-                    }
-                }
-                _documentService.Update(EBSU, sapDoc);
+                doc.Lines.ForEach(x => definition += $"DocEntry: {doc.DocEntry}, {doc.ObjectType}  - ItemCode: {x.ItemCode} - Quantity changed to {x.Quantity} ||");
+                _documentService.RemoveLinesOfDoc(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(definition), definition);
                 return result.ResponseObject;
             }
@@ -161,17 +124,9 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
-        
-                var sapDoc = _documentService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
                 string definition = "";
-                _documentLineService.UpdateLines(sapDoc, doc.Lines);
-                for (var i = 0; i < doc.Lines.Count; i++)
-                {
-                    definition += $"DocEntry: {doc.DocEntry}, {doc.ObjectType}  - ItemCode: {doc.Lines[i].ItemCode} - Quantity changed to {doc.Lines[i].Quantity} ||";
-                }
-                _documentService.Update(EBSU, sapDoc);
+                doc.Lines.ForEach(x=>definition+= $"DocEntry: {doc.DocEntry}, {doc.ObjectType}  - ItemCode: {x.ItemCode} - Quantity changed to {x.Quantity} ||");
+                _documentService.UpdateLinesOfDoc(EBSU,doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(definition));
                 return result.ResponseObject;
             }
@@ -196,11 +151,7 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
-                var sapDoc = _documentService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-                _documentService.UpdateDocStatus(sapDoc, doc.Status);
-                _documentService.Update(EBSU, sapDoc);
+                _documentService.UpdateDocStatus(EBSU,doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -224,12 +175,8 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
-            {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
-                var sapDoc = _documentService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-                _documentService.PendingApproval(sapDoc);
-                _documentService.Update(EBSU, sapDoc);
+            { 
+                _documentService.PendingApproval(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -242,18 +189,11 @@ namespace EBSU_API.Controllers
             finally
             {
                 UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
-
             }
 
         }
 
 
-        //[HttpGet]
-        //[Route("GetDoc/{docEntry}/{docType}")]
-        //public IActionResult GetDoc(int docEntry, string docType)
-        //{
-        //    return Ok(WebHelper.Instance.SerializeObject(_documentService.GetDocDto( docEntry, docType)));
-        //}
 
 
 
@@ -267,8 +207,6 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(_documentService.GoodReceiptPo(EBSU, doc,data.User)));
                 return result.ResponseObject;
             }
@@ -293,8 +231,6 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(_documentService.SaveDraftToDocuments(EBSU, docEntry)));
                 return result.ResponseObject;
             }
@@ -321,9 +257,7 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
-               
+
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(_documentService.CreateDraftDocForDeliveryNote(EBSU, doc)));
                 return result.ResponseObject;
             }
@@ -348,8 +282,6 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
                 _documentService.AddQtyToDeliveryDraftDoc(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
@@ -368,33 +300,6 @@ namespace EBSU_API.Controllers
 
 
         }
-        //[HttpPost]
-        //[Route("CreateDraftDocWithBaseDocForDeliveryNote")]
-        //public IActionResult CreateDraftDocWithBaseDocForDeliveryNote([FromBody] UniversalDto<DocumentModel> data)
-        //{
-        //    MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
-        //    var doc = data.Object;
-        //    try
-        //    {
-        //        using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-        //        Company EBSU = connectionCompany.company;
-        //        _documentService.CreateDraftDocForDeliveryNote(EBSU, doc);
-        //        result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
-        //        return result.ResponseObject;
-        //    }
-        //    catch (Exception e)
-        //    {
-        //        result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
-        //        Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
-        //        return result.ResponseObject;
-        //    }
-        //    finally
-        //    {
-        //        UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
-
-        //    }
-
-        //}
 
 
 

@@ -7,16 +7,24 @@ using System;
 using System.Collections.Generic;
 using System.Data.SqlClient;
 using System.Globalization;
+using EBSU_API.Services.Interface;
 using Microsoft.Data.SqlClient;
 
 namespace EBSU_API.Services
 {
-    public class HistoryService
+    public class HistoryService:IHistoryService
     {
-        internal static object GetHistoryWithFilter(string filters)
+        private readonly ConnectionFactory _connectionFactory;
+
+        public HistoryService(ConnectionFactory connectionFactory)
+        {
+            _connectionFactory = connectionFactory;
+        }
+
+        public object GetHistoryWithFilter(string filters)
         {
             List<HistoryLineDTO> exceptions = new List<HistoryLineDTO>();
-            SqlCommand command = new SqlCommand(ConstructQuery(filters), ConnectionFactory.Instance.GetSqlConnection("DataWarehouseDatabase"));
+            SqlCommand command = new SqlCommand(ConstructQuery(filters), _connectionFactory.GetSqlConnection("DataWarehouseDatabase"));
             using (var reader = command.ExecuteReader())
             {
                 while (reader.Read())
@@ -78,7 +86,7 @@ namespace EBSU_API.Services
             return exceptions;
         }
 
-        private static string ConstructQuery(string filters)
+        internal string ConstructQuery(string filters)
         {
             string historyQueryStart = "SELECT BASE_REF, [CreateDateTime], FrToWHS, FrToBIN, [DocType], comment, ItemCode, EffectQty "
                                 + "FROM[EBSU_Data_Warehouse].[dbo].[whsTransactions] "

@@ -1,16 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using EBSU_API.Models;
-using EBSU_API.Services;
-using EBSUStandardLibrary.Models;
+﻿using EBSUStandardLibrary.Models;
 using EBSUStandardLibrary.Utilities.Helper;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
 using Newtonsoft.Json;
+using System.Diagnostics;
 
 namespace EBSU_API.Controllers
 {

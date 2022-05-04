@@ -1,5 +1,7 @@
-﻿using EBSU_API.Models.SapModelsStruct;
+﻿
 using EBSUStandardLibrary.MDL.SapModel.DocLineModel;
+using EBSUStandardLibrary.Models.SapModels;
+using EBSUStandardLibrary.Models.SapModelsStruct;
 
 namespace EBSU_API.DAO
 {
@@ -12,5 +14,6 @@ namespace EBSU_API.DAO
         List<Itt1TreeChild> GetBomOfItem(string father);
         List<DocLineStruct> GetOpenPrq1();
         List<DocLineStruct> GetOpenRdr1();
+        List<Oitm> GetOitmList();
     }
 }

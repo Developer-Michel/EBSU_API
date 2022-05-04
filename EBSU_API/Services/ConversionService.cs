@@ -7,10 +7,11 @@ using SAPbobsCOM;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using EBSU_API.Services.Interface;
 
 namespace EBSU_API.Services
 {
-    public class ConvesionService
+    public class ConversionService:IConversionService
     {
         private List<ConversionInfo> conversionInfos = new List<ConversionInfo>();
 
@@ -21,11 +22,11 @@ namespace EBSU_API.Services
         private const string GetAllConversion = "SELECT ItemCode, U_EBSU_MFG_QTY_PAR_PALETTE FROM OITM";
         private const string GetPaletteDefaultQtes = "SELECT ItemCode, U_EBSU_MFG_QTY_PAR_PALETTE FROM OITM";
 
-        private ConvesionService()
+        private ConversionService()
         {
         }
 
-        public static ConvesionService Instance { get; } = new ConvesionService();
+        public static ConversionService Instance { get; } = new ConversionService();
 
         public List<ConversionInfo> GetConversionInfos(Company EBSU)
         {

@@ -1,5 +1,6 @@
 ﻿using EBSU_API.Helpers;
 using EBSU_API.Services;
+using EBSU_API.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 using SAPbobsCOM;
@@ -10,18 +11,23 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class HistoryController : Controller
     {
+        private readonly IHistoryService _historyService;
+        private readonly ConnectionFactory _connectionFactory;
+
+        public HistoryController(IHistoryService historyService, ConnectionFactory connectionFactory)
+        {
+            _historyService = historyService;
+            _connectionFactory = connectionFactory;
+            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+        }
 
         [HttpGet]
         [Route("GetHistoryWithFilter/{filters}")]
         public IActionResult GetBinsByItem(string filters)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
-
-
             var settings = new JsonSerializerSettings();
             settings.TypeNameHandling = TypeNameHandling.Objects;
-            return Ok(JsonConvert.SerializeObject(HistoryService.GetHistoryWithFilter(filters)));
+            return Ok(JsonConvert.SerializeObject(_historyService.GetHistoryWithFilter(filters)));
         }
     }
 }

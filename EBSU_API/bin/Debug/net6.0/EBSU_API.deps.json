@@ -9,7 +9,8 @@
       "EBSU_API/1.0.0": {
         "dependencies": {
           "EBSUStandardLibrary": "1.0.0",
-          "Swashbuckle.AspNetCore": "6.2.3"
+          "Swashbuckle.AspNetCore": "6.2.3",
+          "Interop.SAPbobsCOM": "9.0.0.0"
         },
         "runtime": {
           "EBSU_API.dll": {}

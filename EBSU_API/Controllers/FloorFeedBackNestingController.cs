@@ -1,21 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Microsoft.AspNetCore.Cors;
-using System.Threading.Tasks;
-using EBSU_API.Helpers;
-using EBSU_API.Models;
+﻿using EBSU_API.Helpers;
 using EBSU_API.Services.Interface;
-using EBSU_API.Services.SapDocServices;
-using EBSU_API.Services.SapDocServices.SapDocLinesServices;
 using EBSUStandardLibrary.MDL;
-using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.MDL.FloorFeedBack;
 using EBSUStandardLibrary.Models.DataWareHouseModels;
 using EBSUStandardLibrary.Utilities;
 using EBSUStandardLibrary.Utilities.Helper;
-using Newtonsoft.Json.Linq;
+using Microsoft.AspNetCore.Mvc;
 using SAPbobsCOM;
 
 namespace EBSU_API.Controllers
@@ -25,18 +15,21 @@ namespace EBSU_API.Controllers
     public class FloorFeedBackNestingController : Controller
     {
         private readonly IFloorFeedBackService _floorFeedBackService;
-
-        public FloorFeedBackNestingController(IFloorFeedBackService floorFeedBackService)
+        private Company EBSU;
+        private readonly ConnectionFactory _connectionFactory;
+        public FloorFeedBackNestingController(IFloorFeedBackService floorFeedBackService, ConnectionFactory connectionFactory)
         {
             _floorFeedBackService = floorFeedBackService;
+            _connectionFactory = connectionFactory;
+            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
         }
 
         [HttpPut]
         [Route("StartNesting")]
         public IActionResult StartNesting([FromBody] UniversalDto<NestingDocumentDTO> data)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
+        
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             var doc = data.Object;
             try
@@ -65,8 +58,7 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
+        
                 _floorFeedBackService.AddOporReleaseQtyForSaw(EBSU,doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
@@ -91,8 +83,7 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
+
                 _floorFeedBackService.CreateSawNesting(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
@@ -119,8 +110,7 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
+
                 _floorFeedBackService.CreateWorkOrderAfterNestingCreation(EBSU, generateDto);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
@@ -144,10 +134,10 @@ namespace EBSU_API.Controllers
             int docEntry = data.Object;
             try
             {
-             
-            //double qty = OworService.Instance.GetDoc(docEntry).PlannedQuantity;
-            //KeyValuePair<bool, string> result1 = OworService.Instance.AddReleaseQty(docEntry, itemCode, stageId, qty, userId);
-            _floorFeedBackService.CompleteNesting(docEntry);
+    
+                //double qty = OworService.Instance.GetDoc(docEntry).PlannedQuantity;
+                //KeyValuePair<bool, string> result1 = OworService.Instance.AddReleaseQty(docEntry, itemCode, stageId, qty, userId);
+                _floorFeedBackService.CompleteNesting(EBSU, docEntry);
             result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
             return result.ResponseObject;
             }

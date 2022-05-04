@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Linq;
-using EBSU_API.Models;
-using EBSU_API.Models.DataWareHouseModels;
+using EBSUStandardLibrary.Models;
+using EBSUStandardLibrary.Models.DataWareHouseModels;
 
 namespace EBSU_API.Helpers
 {
@@ -18,7 +18,7 @@ namespace EBSU_API.Helpers
         {
             using DWHContext context = new DWHContext();
             bool isUnique = false;
-            var usedCode = context.UniqueTenCharCode;
+            var usedCode = context.UniqueTenCharCodes;
             string code = "";
             while (!isUnique)
             {

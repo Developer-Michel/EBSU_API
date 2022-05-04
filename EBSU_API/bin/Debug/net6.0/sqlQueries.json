@@ -1,0 +1,81 @@
+{
+  // Example: string.Format(getAllItemsInBin, param0, param1, etc.)
+
+  "TransferAndroidService": {
+    "getAllItemsInBin": "SELECT ItemCode, ItemName, OnHandQty from EBSU_OIBQ_FILTERED Where BinCode = '{0}' order by onHandQty",
+    "getBinWithCode": "select AbsEntry, BinCode, WhsCode from OBIN where BinCode = '{0}' and Diabled = 'N' and SysBin = 'N'",
+    "getAllBins": "select AbsEntry, BinCode, WhsCode from OBIN where Disabled = 'N' and SysBin = 'N'",
+    "getQTYForOneItemInBin": "SELECT OnHandQty FROM EBSU_OIBQ_FILTERED Where BinCode = '{0}' AND ItemCode = '{1}'",
+    "getItemWithCode": "select ItemCode, ItemName from OITM where ItemCode = '{0}'",
+    "getAllBinForItem": "SELECT BinAbs, BinCode, WhsCode, OnHandQty from EBSU_OIBQ_FILTERED where ItemCode = '{0}' order by onHandQty",
+    "getUomWithItemCode": "select i.UomEntry, u.UomName, o.AltQty, o.BaseQty,u.UomCode from itm12 i inner join OUOM u on u.UomEntry = i.UomEntry inner join UGp1 o on o.UomEntry = i.UomEntry where ItemCode = '{0}' order by case when i.UomEntry = (select {1}UoMEntry from oitm where ItemCode = '{0}') then 0 when UomType = '{1}' then 1 else 2 end",
+    "getAllBinCodes": "select BinCode from OBIN where Disabled = 'N' and SysBin = 'N'",
+    "getDefaultBin": "select dftbinabs from owhs where WhsCode='{0}'",
+    "getAllItems": "SELECT itm.ItemCode, itm.ItemName, BarCode = JSON_VALUE(REPLACE((SELECT _ = bcd.BcdCode FROM OBCD bcd WHERE bcd.ItemCode = itm.ItemCode FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._'), STUFF((SELECT ';' + scn.Substitute FROM OSCN scn WHERE scn.ItemCode = itm.ItemCode FOR XML PATH('')), 1, 1, '') [BpCatalogNumbers] FROM OITM itm",
+    "getLastUserRefWithItemBin": "select top 1 U_Reference from wtr1 where ItemCode = '{0}' and FisrtBin = '{1}' order by DocEntry desc",
+    "getPoBetweenDates": "SELECT DISTINCT po.DocEntry, DocNum, po.DocDate, DocDueDate, CardCode, CardName, NumAtCard, slp.SlpName, DocStatus from OPOR po inner join OSLP slp on slp.SlpCode = po.SlpCode inner join POR1 line on line.DocEntry = po.DocEntry where DocDueDate > '{0}' AND DocDueDate < '{1}' AND line.WhsCode = '{2}' AND CANCELED = 'N'",
+    "getSlpNameFromCode": "select SlpName from OSLP where SlpCode = {0}",
+    "searchDocEntryPo": "select top 1 po.DocEntry from OPOR po where NumAtCard like '%{0}%' group by po.DocEntry order by po.DocEntry desc",
+    "getPoLastActionByItem": "SELECT case when T0.[TransType] = 13 then 'AR' when T0.[TransType] = 14 then 'ARCredit' when T0.[TransType] = 15 then 'Delivery' when T0.[TransType] = 16 then 'SalesReturn' when T0.[TransType] = 203 then 'ARDown' when T0.[TransType] = 20 then 'Goods Receipt' when T0.[TransType] = 21 then 'Goods Return' when T0.[TransType] = 204 then 'APDown' when T0.[TransType] = 18 then 'APInvoice' when T0.[TransType] = 13 then 'AP Credit Memo' when T0.[TransType] = 69 then 'LandedCost' when T0.[TransType] = 24 then 'Incoming Payment' when T0.[TransType] = 25 then 'Deposit' when T0.[TransType] = 46 then 'VendorPayment' when T0.[TransType] = 57 then 'Check for Payment' when T0.[TransType] = 76 then 'Postdated Check' when T0.[TransType] = 58 then 'Inventory list' when T0.[TransType] = 59 then 'Good Receipt' when T0.[TransType] = 60 then 'Good Issue' when T0.[TransType] = 67 then 'Inventory Transfer' when T0.[TransType] = 68 then 'Work Instruction' when T0.[TransType] = 162 then 'Inventory Valuation' when T0.[TransType] = 202 then 'Production order' when T0.[TransType] = -2 then 'Opening Balance' when T0.[TransType] = -3 then 'Closing Balance' when T0.[TransType] = 30 then 'Journal Entry' when T0.[TransType] = 321 then 'Internal Reconilation' when T0.[TransType] = 10000046 then 'Data archive' when T0.[TransType] = 310000001 then 'Initial Qty' when T0.[TransType] = 10000071 then 'Inventory posting' end as 'Doc Type', T0.[DocDate], t0.CreateTime, t0.docentry, T0.TransType, t0.JrnlMemo, T2.BinCode, T0.ItemCode, T0.ActionType, t0.*, t1.*, t2.*,iif(t0.ActionType= 19, T0.EffectQty, -T0.EffectQty) as EffectQty, l.U_Reference FROM OILM T0 JOIN OBTL T1 ON T0.MessageID = T1.MessageID JOIN[dbo].[OBIN] T2 ON T2.[AbsEntry] = T1.[BinAbs] left outer join wtr1 l on l.DocEntry=t0.docentry where t0.itemcode= '{1}' and t0.BaseAbsEnt = {0} order by t0.CreateDate desc, t0.CreateTime desc"
+    /* getPoLastActionByItem with LineFeeds for good visual
+    SELECT case
+                                                when T0.[TransType] = 13 then 'AR'
+                                                when T0.[TransType] = 14 then 'ARCredit'
+                                                when T0.[TransType] = 15 then 'Delivery'
+                                                when T0.[TransType] = 16 then 'SalesReturn'
+                                                when T0.[TransType] = 203 then 'ARDown'
+                                                when T0.[TransType] = 20 then 'Goods Receipt'
+                                                when T0.[TransType] = 21 then 'Goods Return'
+                                                when T0.[TransType] = 204 then 'APDown'
+                                                when T0.[TransType] = 18 then 'APInvoice'
+                                                when T0.[TransType] = 13 then 'AP Credit Memo'
+                                                when T0.[TransType] = 69 then 'LandedCost'
+                                                when T0.[TransType] = 24 then 'Incoming Payment'
+                                                when T0.[TransType] = 25 then 'Deposit'
+                                                when T0.[TransType] = 46 then 'VendorPayment'
+                                                when T0.[TransType] = 57 then 'Check for Payment'
+                                                when T0.[TransType] = 76 then 'Postdated Check'
+                                                when T0.[TransType] = 58 then 'Inventory list'
+                                                when T0.[TransType] = 59 then 'Good Receipt'
+                                                when T0.[TransType] = 60 then 'Good Issue'
+                                                when T0.[TransType] = 67 then 'Inventory Transfer'
+                                                when T0.[TransType] = 68 then 'Work Instruction'
+                                                when T0.[TransType] = 162 then 'Inventory Valuation'
+                                                when T0.[TransType] = 202 then 'Production order'
+                                                when T0.[TransType] = -2 then 'Opening Balance'
+                                                when T0.[TransType] = -3 then 'Closing Balance'
+                                                when T0.[TransType] = 30 then 'Journal Entry'
+                                                when T0.[TransType] = 321 then 'Internal Reconilation'
+                                                when T0.[TransType] = 10000046 then 'Data archive'
+                                                when T0.[TransType] = 310000001 then 'Initial Qty'
+                                                when T0.[TransType] = 10000071 then 'Inventory posting' end as 'Doc Type',
+                                                 
+                                                T0.[DocDate], t0.CreateTime,
+                                                 t0.docentry,
+                                                 T0.TransType,
+                                                 t0.JrnlMemo,
+                                                T2.BinCode,
+                                                 T0.ItemCode,
+                                                 T0.ActionType,
+                                                t0.*, t1.*, t2.*,
+                                                iif(t0.ActionType= 19, T0.EffectQty,-T0.EffectQty) as EffectQty,
+                                                 l.U_Reference
+                                                 
+                                                FROM OILM T0
+                                                JOIN OBTL T1 ON T0.MessageID = T1.MessageID
+                                                JOIN[dbo].[OBIN] T2 ON T2.[AbsEntry] = T1.[BinAbs]
+                                                left outer join wtr1 l on l.DocEntry=t0.docentry
+                                                where
+                                                t0.itemcode= '{1}' and
+                                                t0.BaseAbsEnt = {0}
+                                                order by t0.CreateDate desc, t0.CreateTime desc
+       */
+  },
+  "ItemService": {
+    "GetItemFromXCross": "Select Composante From XCROSSRef where CodeBarre=@CodeBarre",
+    "GetScanEntriesQueries": "Select * from [ScanEntries] where CreateDate >= DATEADD(DAY,-{0},GETDATE())",
+    "InsertScanEntryQuery": "INSERT INTO [ScanEntries] (WhsCode, LocalisationCode, ItemCode, ItemName, QtyOnHand, Convertion, Qty_Palette, Uom, UserName) VALUES (@WhsCode, @LocalisationCode, @ItemCode, @ItemName, @QtyOnHand, @Convertion, @Qty_Palette, @Uom, @UserName) SELECT SCOPE_IDENTITY()",
+    "UpdateQtyScan": "UPDATE [ScanEntries] SET QtyOnHand=@qty WHERE Id=@id",
+    "DeleteScan": "DELETE FROM [ScanEntries] Where Id = @id"
+  }
+}

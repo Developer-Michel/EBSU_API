@@ -1,16 +1,5 @@
-﻿
-using EBSU_API.Controllers;
-using EBSU_API.Helpers;
-using EBSUStandardLibrary;
-using EBSUStandardLibrary.MDL.StockTransferEntities;
-using Microsoft.Extensions.Configuration;
+﻿using EBSUStandardLibrary;
 using SAPbobsCOM;
-using System;
-using System.Collections.Generic;
-using System.Data.SqlClient;
-using System.IO;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace EBSU_API.SAPHelper
 {

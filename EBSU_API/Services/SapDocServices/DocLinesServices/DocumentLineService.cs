@@ -1,16 +1,7 @@
-﻿using EBSU_API.Models;
-using Microsoft.Extensions.Configuration;
-using SAPbobsCOM;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using EBSU_API.Services.SapDocServices.Interface;
-using EBSUStandardLibrary.MDL;
+﻿using EBSU_API.Services.SapDocServices.Interface;
 using EBSUStandardLibrary.MDL.SapModel;
-using EBSUStandardLibrary.Utilities.Converter;
+using SAPbobsCOM;
+using System.Diagnostics;
 
 namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
 {
@@ -33,7 +24,6 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
                 goodReceipt.Lines.Add();
             }
             goodReceipt.Lines.ItemCode = doc.Lines.ItemCode;
-            goodReceipt.Lines.ItemDescription = doc.Lines.ItemDescription;
             goodReceipt.Lines.Quantity = qty;
             goodReceipt.Lines.BaseType = int.Parse(doc.DocObjectCodeEx);
             goodReceipt.Lines.BaseEntry = doc.DocEntry;
@@ -53,7 +43,6 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
         }
         public void AddLine(Documents doc, DocumentLineModel line)
         {
-            doc.Lines.SetCurrentLine(0);
             if (!string.IsNullOrEmpty(doc.Lines.ItemCode))
             {
                 doc.Lines.SetCurrentLine(doc.Lines.Count - 1);
@@ -62,8 +51,7 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
             doc.Lines.WarehouseCode = line.Warehouse;
             doc.Lines.Quantity = line.Quantity;
             doc.Lines.ItemCode = line.ItemCode;
-            if(line.UomEntry!=null)
-                doc.Lines.UoMEntry = Convert.ToInt32(line.UomEntry);
+            doc.Lines.UoMEntry = Convert.ToInt32(line.UomEntry);
             if(line.LineVendor!=null)
                 doc.Lines.LineVendor = line.LineVendor;
 

@@ -1,21 +1,12 @@
 ﻿using EBSU_API.Helpers;
-using EBSUStandardLibrary.MDL.PurchaseOrderEntities;
-using EBSUStandardLibrary.MDL.StockTransferEntities;
-using EBSUStandardLibrary.Utilities;
-using Microsoft.Extensions.Configuration;
-
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
-using EBSU_API.Models;
 using EBSU_API.Services.Interface;
 using EBSU_API.Services.SapDocServices.Interface;
 using EBSUStandardLibrary.MDL.DataStructure;
+using EBSUStandardLibrary.MDL.PurchaseOrderEntities;
+using EBSUStandardLibrary.MDL.StockTransferEntities;
 using EBSUStandardLibrary.Models;
+using EBSUStandardLibrary.Utilities;
 using SAPbobsCOM;
-using ContextBoundObject = System.ContextBoundObject;
 
 namespace EBSU_API.Services
 {
@@ -280,7 +271,7 @@ namespace EBSU_API.Services
             return genericQuantityDTOs;
         }
 
-        internal object GetAllBins(Company EBSU)
+        public List<BinDTO> GetAllBins(Company EBSU)
         {
             List<BinDTO> bins = new List<BinDTO>();
             try
@@ -305,7 +296,7 @@ namespace EBSU_API.Services
             return bins;
         }
 
-        internal string GetPoLastActionByItem(Company EBSU, string baseAbsEnt, string itemCode)
+        public string GetPoLastActionByItem(Company EBSU, string baseAbsEnt, string itemCode)
         {
             string lastAction = "";
             try
@@ -325,7 +316,7 @@ namespace EBSU_API.Services
             return lastAction;
         }
 
-        internal int GetQTYinBinForItem(Company EBSU, string itemCode, string binCode)
+        public int GetQTYinBinForItem(Company EBSU, string itemCode, string binCode)
         {
             int qty = 0;
             try
@@ -345,7 +336,7 @@ namespace EBSU_API.Services
         }
 
         //Get items in a bin with the code
-        internal List<GenericQuantityDTO> GetItemsForBin(Company EBSU, string code)
+        public List<GenericQuantityDTO> GetItemsForBin(Company EBSU, string code)
         {
             List<GenericQuantityDTO> genericQuantityDTOs = new List<GenericQuantityDTO>();
             try
@@ -597,7 +588,7 @@ namespace EBSU_API.Services
             return int.Parse(Rset.Fields.Item(0).Value.ToString());
         }
 
-        private string GetSlpName(Company EBSU, int slpCode)
+        public string GetSlpName(Company EBSU, int slpCode)
         {
             SAPbobsCOM.Recordset Rset = (Recordset)EBSU.GetBusinessObject(BoObjectTypes.BoRecordset);
             Rset.DoQuery(string.Format(SqlQueriesHelper.Instance.GetSqlQuery(ServiceChoice.TransferAndroidService, "getSlpNameFromCode"), slpCode));

@@ -9,21 +9,22 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class SapController : Controller
     {
-        [HttpGet]
-        [Route("GetUomsByItemCode/{itemCode}/{suffix?}")]
-        public IActionResult GetUomsByItemCode(string itemCode, string suffix = "P")
-        {
+
+        //[HttpGet]
+        //[Route("GetUomsByItemCode/{itemCode}/{suffix?}")]
+        //public IActionResult GetUomsByItemCode(string itemCode, string suffix = "P")
+        //{
 
 
-            return Ok(OuomService.Instance.GetAllUomForItemWithType(itemCode, suffix));
-        }
+        //    return Ok(OuomService.Instance.GetAllUomForItemWithType(itemCode, suffix));
+        //}
 
-        [HttpGet]
-        [Route("GetAllItemsDTO")]
-        public IActionResult GetAllItemsDTO()
-        {
+        //[HttpGet]
+        //[Route("GetAllItemsDTO")]
+        //public IActionResult GetAllItemsDTO()
+        //{
            
-            return Ok(WebHelper.Instance.SerializeObject(OitmService.Instance.GetAllItemsDTO()));
-        }
+        //    return Ok(WebHelper.Instance.SerializeObject(OitmService.Instance.GetAllItemsDTO()));
+        //}
     }
 }

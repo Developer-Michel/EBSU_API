@@ -1,13 +1,11 @@
-﻿using EBSU_API.Models;
-using EBSU_API.Models.SapModelsStruct;
-
-using EBSU_API.Services.SapDocServices.SapDocLinesServices;
-using System.Diagnostics;
-
-using System.Timers;
-using EBSUStandardLibrary.MDL.SapModel.DocLineModel;
+﻿using EBSUStandardLibrary.MDL.SapModel.DocLineModel;
 using EBSUStandardLibrary.Models;
 using EBSUStandardLibrary.Models.SapModels;
+using System.Diagnostics;
+using System.Timers;
+using EBSUStandardLibrary.Models.SapModelsStruct;
+using EBSUStandardLibrary.Services.SapDocServices.Interface;
+using EBSUStandardLibrary.Services.SapDocServices.SapDocLinesServices;
 using Timer = System.Timers.Timer;
 
 namespace EBSU_API.DAO
@@ -20,9 +18,11 @@ namespace EBSU_API.DAO
         public List<string> ValidItemCodeList;
         public List<DocLineStruct> Rdr1StructList;
         public Dictionary<string, List<Itt1TreeChild>> Itt1Trees;
+        private readonly IUgp1Service _ugp1Service;
         public DateTime OldestDocSearch;
-        public InMemoryDao()
+        public InMemoryDao(IUgp1Service ugp1Service)
         {
+            _ugp1Service = ugp1Service;
             OldestDocSearch = DateTime.Today.AddYears(-1);
             Console.WriteLine(OldestDocSearch);
             Itt1Trees = new Dictionary<string, List<Itt1TreeChild>>();
@@ -70,6 +70,12 @@ namespace EBSU_API.DAO
         {
             return Rdr1StructList;
         }
+
+        public List<Oitm> GetOitmList()
+        {
+            return OitmList;
+        }
+
         internal void _RefreshLowData(object source, ElapsedEventArgs e)
         {
             RefreshLowData();
@@ -118,8 +124,8 @@ namespace EBSU_API.DAO
                 var currentUom = current.UomEntry;
                 var convertUom = item.UgpEntry;
                 current.UomEntry = item.UgpEntry;
-                current.OpenQty = Ugp1Service.Instance.ConvertBaseUomToAltUom(current.OpenQty, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
-                current.Quantity = Ugp1Service.Instance.ConvertBaseUomToAltUom(current.Quantity, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
+                current.OpenQty = _ugp1Service.ConvertBaseUomToAltUom(current.OpenQty, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
+                current.Quantity = _ugp1Service.ConvertBaseUomToAltUom(current.Quantity, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
 
             }
 
@@ -143,8 +149,8 @@ namespace EBSU_API.DAO
                 var currentUom = current.UomEntry;
                 var convertUom = item.UgpEntry;
                 current.UomEntry = item.UgpEntry;
-                current.OpenQty = Ugp1Service.Instance.ConvertBaseUomToAltUom(current.OpenQty, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
-                current.Quantity = Ugp1Service.Instance.ConvertBaseUomToAltUom(current.Quantity, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
+                current.OpenQty = _ugp1Service.ConvertBaseUomToAltUom(current.OpenQty, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
+                current.Quantity = _ugp1Service.ConvertBaseUomToAltUom(current.Quantity, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
 
             }
             Debug.WriteLine("DONE refreshing data orpq");

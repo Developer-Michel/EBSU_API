@@ -1,16 +1,12 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using EBSU_API.Helpers;
-using EBSU_API.Services;
-using EBSU_API.Services.SapDocServices;
-using EBSU_API.Services.SapDocServices.DocLinesServices;
-using EBSU_API.Services.SapDocServices.SapDocLinesServices;
-using EBSUStandardLibrary.MDL.SapModel;
+﻿using EBSU_API.Helpers;
+using EBSU_API.Services.SapDocServices.Interface;
+using EBSUStandardLibrary.MDL;
+using EBSUStandardLibrary.MDL.SapModel.StockTransfers;
+using EBSUStandardLibrary.Models.DataWareHouseModels;
+using EBSUStandardLibrary.Utilities;
 using EBSUStandardLibrary.Utilities.Converter;
 using EBSUStandardLibrary.Utilities.Helper;
+using Microsoft.AspNetCore.Mvc;
 using SAPbobsCOM;
 
 namespace EBSU_API.Controllers
@@ -19,123 +15,182 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class StockTransferController : Controller
     {
-        public StockTransferController()
+        private readonly IStockTransferService _stockTransferService;
+        private readonly IStockTransferLineService _stockTransferLineService;
+        private Company EBSU;
+        public StockTransferController(IStockTransferService stockTransferService, IStockTransferLineService stockTransferLineService, ConnectionFactory connectionFactory)
         {
-
+            _stockTransferService = stockTransferService;
+            _stockTransferLineService = stockTransferLineService;
+            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
         }
-
 
         [HttpPost]
         [Route("CreateDoc")]
-        public IActionResult CreateDoc([FromBody] DocumentModel doc)
+        public IActionResult CreateDoc([FromBody] UniversalDto<StockTransferModel> data)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            int docEntry = -1;
+            try
+            {
 
-            var sapDoc = StockTransferService.Instance.CreateDoc(EBSU, doc);
-            if (doc.Lines != null)
-            {
-                StockTransferLineService.Instance.AddLinesToDocument(sapDoc, doc.Lines);
+                var sapDoc = _stockTransferService.CreateDoc(EBSU, doc);
+                _stockTransferLineService.AddLinesToDocument(sapDoc, doc.Lines);
+                docEntry = _stockTransferService.Add(EBSU, sapDoc);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(docEntry));
+                return result.ResponseObject;
             }
-            var result = StockTransferService.Instance.AddDoc(EBSU, sapDoc, 0);
-            if (result.Succeed)
+            catch (Exception e)
             {
-                return Ok(result.ResponseObject);//return the docEntry
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                return result.ResponseObject;
             }
-            return new ObjectResult(result.ResponseObject) { StatusCode = 512 };
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{docEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+
+            }
         }
         [HttpPost]
         [Route("AddLinesToDoc")]
-        public IActionResult AddLinesToDoc([FromBody] DocumentModel doc)
+        public IActionResult AddLinesToDoc([FromBody] UniversalDto<StockTransferModel> data)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
-            var sapDoc = StockTransferService.Instance.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-            if (doc.Lines != null)
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
             {
-                StockTransferLineService.Instance.AddLinesToDocument(sapDoc, doc.Lines);
+    
+                var sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
+                _stockTransferLineService.AddLinesToDocument(sapDoc, doc.Lines);
+                _stockTransferService.Update(EBSU, sapDoc);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                return result.ResponseObject;
             }
-
-            var result = StockTransferService.Instance.UpdateDoc(EBSU, sapDoc, 0);
-            if (result.Succeed)
+            catch (Exception e)
             {
-
-                return Ok(WebHelper.Instance.SerializeObject(result.ResponseObject));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                return result.ResponseObject;
             }
-            return new ObjectResult(result.ResponseObject) { StatusCode = 512 };
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+
+            }
         }
         [HttpDelete]
         [Route("RemoveLinesOfDoc")]
-        public IActionResult RemoveLinesOfDoc([FromBody] DocumentModel doc)
+        public IActionResult RemoveLinesOfDoc([FromBody] UniversalDto<StockTransferModel> data)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
-            StockTransfer sapDoc = StockTransferService.Instance.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-            if (doc.Lines != null)
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
             {
-                StockTransferLineService.Instance.RemoveLinesOfDocument(sapDoc, doc.Lines);
+           
+                StockTransfer sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
+                _stockTransferLineService.RemoveLinesOfDocument(sapDoc, doc.Lines);
+                _stockTransferService.Update(EBSU, sapDoc);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                return result.ResponseObject;
             }
-
-            var result = StockTransferService.Instance.UpdateDoc(EBSU, sapDoc, 0);
-            if (result.Succeed)
+            catch (Exception e)
             {
-
-                return Ok(WebHelper.Instance.SerializeObject(result.ResponseObject));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                return result.ResponseObject;
             }
-            return new ObjectResult(result.ResponseObject) { StatusCode = 512 };
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+
+            }
         }
         [HttpPut]
         [Route("UpdateDocLine")]
-        public IActionResult UpdateDocLine([FromBody] DocumentModel doc)
+        public IActionResult UpdateDocLine([FromBody] UniversalDto<StockTransferModel> data)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
-            var sapDoc = StockTransferService.Instance.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-            if (doc.Lines != null)
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
             {
-                StockTransferLineService.Instance.UpdateLines(sapDoc, doc.Lines);
-            }
+            
+                var sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
 
-            var result = StockTransferService.Instance.UpdateDoc(EBSU, sapDoc, 0);
-            if (result.Succeed)
+
+                _stockTransferLineService.UpdateLines(sapDoc, doc.Lines);
+
+
+                _stockTransferService.Update(EBSU, sapDoc);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                return result.ResponseObject;
+            }
+            catch (Exception e)
             {
-
-                return Ok(WebHelper.Instance.SerializeObject(result.ResponseObject));//return the docEntry
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                return result.ResponseObject;
             }
-            return new ObjectResult(result.ResponseObject) { StatusCode = 512 };
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+
+            }
         }
         [HttpPut]
-        [Route("UpdateDocStatus")]
-        public IActionResult UpdateDocStatus([FromBody] DocumentModel doc)
+        [Route("ChangeDocStatus")]
+        public IActionResult UpdateDocStatus([FromBody] UniversalDto<StockTransferModel> data)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
-            var sapDoc = StockTransferService.Instance.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-            StockTransferService.Instance.UpdateDocStatus(sapDoc, doc.Status);
-
-            var result = StockTransferService.Instance.UpdateDoc(EBSU, sapDoc, 0);
-            if (result.Succeed)
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
             {
+                var sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
+                _stockTransferService.ChangeDocStatus(sapDoc, doc.Status);
 
-                return Ok(WebHelper.Instance.SerializeObject(result.ResponseObject));//return the docEntry
+                _stockTransferService.Update(EBSU, sapDoc);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                return result.ResponseObject;
             }
-            return new ObjectResult(result.Succeed) { StatusCode = 512 };
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+
+            }
         }
         [HttpPut]
         [Route("PendingApproval")]
-        public IActionResult PendingApproval([FromBody] DocumentModel doc)
+        public IActionResult PendingApproval([FromBody] UniversalDto<StockTransferModel> data)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
-            var sapDoc = StockTransferService.Instance.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-            StockTransferService.Instance.PendingApproval(sapDoc);
-            var result = StockTransferService.Instance.UpdateDoc(EBSU, sapDoc, 0);
-            if (result.Succeed)
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
             {
-
-                return Ok(WebHelper.Instance.SerializeObject(result.ResponseObject));//return the docEntry
+                var sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
+                _stockTransferService.PendingApproval(sapDoc);
+                _stockTransferService.Update(EBSU, sapDoc);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                return result.ResponseObject;
             }
-            return new ObjectResult(result.ResponseObject) { StatusCode = 512 };
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+
+            }
         }
     }
 }

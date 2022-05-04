@@ -1,0 +1,22 @@
+[
+  {
+    "Id": 0,
+    "Description": "exemple",
+    "Groupes": [],
+    "NomGroupe": [
+      "Portes brutes",
+      "Portes Finies"
+    ]
+  },
+  {
+    "Id": 1,
+    "Description": "marc",
+    "Groupes": [],
+    "NomGroupe": [
+      "Achats Mélamine",
+      "Achats Panneaux",
+      "Achats Edges",
+      "Achats Bte / Emb"
+    ]
+  }
+]

@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Threading;
-using EBSU_API.Helpers;
-using EBSUStandardLibrary.MDL;
-using EBSUStandardLibrary.Utilities;
-using Microsoft.EntityFrameworkCore.Migrations.Operations;
-using Microsoft.Extensions.Configuration;
+﻿using EBSU_API.Helpers;
 using SAPbobsCOM;
 
 namespace EBSU_API.Services.SapDocServices

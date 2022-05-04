@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using EBSU_API.Helpers;
@@ -17,6 +18,12 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class HomeController : Controller
     {
+        private readonly IConfigurationRoot _appSettings;
+
+        public HomeController(IConfigurationRoot appSettings)
+        {
+            _appSettings = appSettings;
+        }
 
         [HttpGet]
         [Route("GetLatestVersion")]
@@ -24,7 +31,7 @@ namespace EBSU_API.Controllers
         {
             var settings = new JsonSerializerSettings();
             settings.TypeNameHandling = TypeNameHandling.Objects;
-            return Ok(JsonConvert.SerializeObject(Startup.apiVersion.ToString(), Formatting.Indented, settings));
+            return Ok(JsonConvert.SerializeObject(Assembly.GetExecutingAssembly().GetName().Version?.ToString(), Formatting.Indented, settings));
         }
 
         [HttpGet]
@@ -33,7 +40,7 @@ namespace EBSU_API.Controllers
         {
             var settings = new JsonSerializerSettings();
             settings.TypeNameHandling = TypeNameHandling.Objects;
-            return Ok(JsonConvert.SerializeObject(ConnectionFactory.Instance.appSettings["SAPDatabase"], Formatting.Indented, settings));
+            return Ok(JsonConvert.SerializeObject(_appSettings["SAPDatabase"], Formatting.Indented, settings));
         }
     }
 }

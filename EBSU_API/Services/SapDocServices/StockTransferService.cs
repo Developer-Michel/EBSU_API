@@ -90,7 +90,7 @@ namespace EBSU_API.Services.SapDocServices
             throw new ApplicationException("Couldn't find the specified line at SetLineToSpecificItemCode()");
         }
 
-        public void UpdateDocStatus(StockTransfer doc, char docStatus)
+        public void ChangeDocStatus(StockTransfer doc, char docStatus)
         {
             switch (docStatus)// O: open, C:close, L:canceled 
             {

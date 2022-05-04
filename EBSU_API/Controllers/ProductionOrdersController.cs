@@ -23,18 +23,20 @@ namespace EBSU_API.Controllers
     public class ProductionOrdersController : ControllerBase
     {
         private readonly IProductionOrdersService _productionOrdersService;
+        private Company EBSU;
 
-        public ProductionOrdersController(IProductionOrdersService productionOrdersService)
+        public ProductionOrdersController(IProductionOrdersService productionOrdersService, ConnectionFactory connectionFactory)
         {
             _productionOrdersService = productionOrdersService;
+            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
         }
 
         [HttpPost]
         [Route("GenerateWorkOrdersFromOrdr")]
         public IActionResult GenerateWorkOrders([FromBody] UniversalDto<int> data)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
+
 
             int docEntry = data.Object;
 
@@ -62,8 +64,7 @@ namespace EBSU_API.Controllers
         [Route("GetExpectedNewRoutingProductionOrder/{docEntry}/{date}/{typeofRouting}")]
         public IActionResult GetExpectedNewRoutingProductionOrder(int docEntry, DateTime date, char typeOfRouting = 'S')
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
+       
             return Ok(WebHelper.Instance.SerializeObject(_productionOrdersService.GetExpectedNewRoutingProductionOrder(EBSU, docEntry, date, typeOfRouting)));
         }
 
@@ -71,8 +72,7 @@ namespace EBSU_API.Controllers
         [Route("UpdateResourceStatusOfOWOR")]
         public IActionResult UpdateResourceStatusOfOwor([FromBody] UniversalDto<ProductionOrdersLineModel> data)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
+           
 
             ProductionOrdersLineModel doc = data.Object;
 
@@ -105,8 +105,7 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
+            
                 _productionOrdersService.AddReleaseQty(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
@@ -131,8 +130,7 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
+           
                 _productionOrdersService.UpdateResourceDate(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
@@ -181,8 +179,6 @@ namespace EBSU_API.Controllers
             var docEntry = data.Object;
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
                 ProductionOrders po = _productionOrdersService.GetDoc(EBSU, docEntry);
                 _productionOrdersService.UpdateStatusOwor(po, "R");
                 _productionOrdersService.Update(EBSU, po);
@@ -209,8 +205,6 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
 
                 _productionOrdersService.UpdateDate(EBSU, updateDoc);
                 
@@ -238,8 +232,6 @@ namespace EBSU_API.Controllers
             var updateDoc = data.Object;
             try
             {
-                using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-                Company EBSU = connectionCompany.company;
 
 
                 _productionOrdersService.ChangeRoutingDocumentProductionOrder(EBSU, updateDoc);

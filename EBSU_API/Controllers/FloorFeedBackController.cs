@@ -6,7 +6,6 @@ using System.Reflection.Metadata;
 using System.Threading.Tasks;
 using EBSU_API.DAO;
 using EBSU_API.Helpers;
-using EBSU_API.Models.DataWareHouseModels;
 using EBSU_API.Services;
 using EBSU_API.Services.Interface;
 using EBSU_API.Services.SapDocServices;
@@ -18,7 +17,6 @@ using EBSUStandardLibrary.Utilities.Helper;
 using EBSUStandardLibrary.MDL.FloorFeedBack;
 using EBSUStandardLibrary.Models.DataWareHouseModels;
 using EBSUStandardLibrary.Utilities;
-using iText.Html2pdf.Html;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SAPbobsCOM;
@@ -30,12 +28,12 @@ namespace EBSU_API.Controllers
     public class FloorFeedBackController : Controller
     {
         private readonly IFloorFeedBackService _floorFeedBackService;
-        private readonly IDocumentService _documentService;
+        private readonly IInmemoryDao _inmemoryDao;
 
-        public FloorFeedBackController(IFloorFeedBackService floorFeedBackService, IDocumentService documentService)
+        public FloorFeedBackController(IFloorFeedBackService floorFeedBackService, IInmemoryDao inmemoryDao)
         {
             _floorFeedBackService = floorFeedBackService;
-            _documentService = documentService;
+            _inmemoryDao = inmemoryDao;
         }
 
         [HttpPost]
@@ -52,7 +50,7 @@ namespace EBSU_API.Controllers
         [Route("GetValidItem")]
         public IActionResult GetValidItem()
         {
-           return Ok(JsonConvert.SerializeObject(InMemoryDao.Instance.OitmList));
+           return Ok(JsonConvert.SerializeObject(_inmemoryDao.GetOitmList()));
 
         }
     }

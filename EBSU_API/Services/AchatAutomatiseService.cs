@@ -19,6 +19,7 @@ using System.Text.Json.Serialization;
 using System.Web;
 using System.Text;
 using EBSU_API.Services.Interface;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.Data.SqlClient;
 
 namespace EBSU_API.Services
@@ -26,13 +27,15 @@ namespace EBSU_API.Services
     //Ce service est utilisé pour l'application EBSUAchatAutomatise
     public class AchatAutomatiseService:IAchatAutomatiseService
     {
-        public AchatAutomatiseService(ISAPAchatAutomatiseSerivce sapAchatAutomatiseSerivce,  IConfigurationRoot appSettings)
+        public AchatAutomatiseService(ISAPAchatAutomatiseSerivce sapAchatAutomatiseSerivce,  IConfigurationRoot appSettings, ConnectionFactory connectionFactory)
         {
             _sapAchatAutomatiseSerivce = sapAchatAutomatiseSerivce;
             _appSettings = appSettings;
+            _connectionFactory = connectionFactory;
         }
 
         private IConfigurationRoot _appSettings;
+        private readonly ConnectionFactory _connectionFactory;
         private ISAPAchatAutomatiseSerivce _sapAchatAutomatiseSerivce;
         private bool isStarted = false;
 
@@ -110,7 +113,7 @@ namespace EBSU_API.Services
             //    using (SqlConnection connection = new SqlConnection(connectionStringDev))
             //    {
             //        connection.Open();
-            SqlCommand command = new SqlCommand(InsertNewOnglet, ConnectionFactory.Instance.GetSqlConnection("DeveloppementDB"));
+            SqlCommand command = new SqlCommand(InsertNewOnglet, _connectionFactory.GetSqlConnection("DeveloppementDB"));
 
             command.Parameters.AddWithValue("@Description", onglet.Description);
 
@@ -595,7 +598,7 @@ namespace EBSU_API.Services
         {
             List<Inventaire> inventaires = new List<Inventaire>();
 
-            var connection = ConnectionFactory.Instance.GetSqlConnection("DeveloppementDB");
+            var connection = _connectionFactory.GetSqlConnection("DeveloppementDB");
             connection.OpenAsync();
             
             var state = connection.State;
@@ -649,7 +652,7 @@ namespace EBSU_API.Services
         {
             List<Inventaire> inventaires = new List<Inventaire>();
 
-            var connection = ConnectionFactory.Instance.GetSqlConnection("DeveloppementDB");
+            var connection = _connectionFactory.GetSqlConnection("DeveloppementDB");
             connection.OpenAsync();
             
             var state = connection.State;
@@ -705,7 +708,7 @@ namespace EBSU_API.Services
             //{
             //    await connection.OpenAsync().ConfigureAwait(false);
 
-            var connection = ConnectionFactory.Instance.GetSqlConnection("DeveloppementDB");
+            var connection = _connectionFactory.GetSqlConnection("DeveloppementDB");
             connection.OpenAsync();
 
             SqlCommand command = new SqlCommand(SelectCategories, connection);
@@ -786,7 +789,7 @@ namespace EBSU_API.Services
             //{
             //await connection.OpenAsync().ConfigureAwait(false);
 
-            var connection = ConnectionFactory.Instance.GetSqlConnection("DeveloppementDB");
+            var connection = _connectionFactory.GetSqlConnection("DeveloppementDB");
             connection.OpenAsync();
 
             // 1. create a command object identifying
@@ -1175,7 +1178,7 @@ namespace EBSU_API.Services
             string Get_SAP_Last_Purchase = $"Select [Developpement].[dbo].[f_Get_Sap_Last_Purchase_Price](\'{CardCode}\',\'{ItemCode}\') AS LastPurchasePrice";
             try
             {
-                using (SqlCommand cmd = new SqlCommand(Get_SAP_Last_Purchase, ConnectionFactory.Instance.GetSqlConnection("DeveloppementDB")))
+                using (SqlCommand cmd = new SqlCommand(Get_SAP_Last_Purchase, _connectionFactory.GetSqlConnection("DeveloppementDB")))
                 {
                     SqlParameter parameter1 = new SqlParameter();
                     SqlParameter parameter2 = new SqlParameter();

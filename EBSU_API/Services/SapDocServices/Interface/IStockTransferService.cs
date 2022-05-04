@@ -16,7 +16,7 @@ namespace EBSU_API.Services.SapDocServices.Interface
         void Update(Company EBSU, StockTransfer doc);
         int Add(Company EBSU, StockTransfer doc);
         void SetLineToSpecificItemCode(StockTransfer doc, string itemCode);
-        void UpdateDocStatus(StockTransfer doc, char docStatus);
+        void ChangeDocStatus(StockTransfer doc, char docStatus);
     }
 
 }

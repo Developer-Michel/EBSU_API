@@ -14,35 +14,36 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class ConversionController : ControllerBase
     {
+        private Company EBSU;
+        private ConnectionFactory _connectionFactory;
+        public ConversionController(ConnectionFactory connectionFactory)
+        {
+            _connectionFactory = connectionFactory;
+            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
+        }
         // GET: api/<ConversionController>
         [HttpGet]
         [Route("GetConversionInfos")]
         public ActionResult Get()
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
-
-            return Ok(ConvesionService.Instance.GetConversionInfos(EBSU));
+            return Ok(ConversionService.Instance.GetConversionInfos(EBSU));
         }
 
         [HttpGet]
         [Route("GetPaletteDefaultQte/{itemCode}")]
         public ActionResult Get(string itemCode)
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
 
-            return Ok(ConvesionService.Instance.GetPaletteDefault(EBSU, itemCode));
+            return Ok(ConversionService.Instance.GetPaletteDefault(EBSU, itemCode));
         }
 
         [HttpGet]
         [Route("GetPaletteDefaultQtes")]
         public ActionResult GetDefaultPaletteQtes()
         {
-            using CustomCompany connectionCompany = ConnectionFactory.Instance.GetLooseCompany();
-            Company EBSU = connectionCompany.company;
 
-            return Ok(ConvesionService.Instance.GetPaletteDefaults(EBSU));
+            return Ok(ConversionService.Instance.GetPaletteDefaults(EBSU));
         }
     }
 }

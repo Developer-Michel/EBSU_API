@@ -1,5 +1,5 @@
-﻿using EBSU_API.Models.SapModelsStruct;
-using EBSUStandardLibrary.MDL.FloorFeedBack;
+﻿using EBSUStandardLibrary.MDL.FloorFeedBack;
+using EBSUStandardLibrary.Models.SapModelsStruct;
 using SAPbobsCOM;
 
 namespace EBSU_API.Services.Interface
@@ -27,6 +27,6 @@ namespace EBSU_API.Services.Interface
         void GetBomMrpData(List<DocByQty> allDocNotFilter, List<DocLineStruct> sellsOrderLineDemands);
         void GetSellOrderMrpData(List<DocByQty> allDocNotFilter, DocLineStruct[] sellsOrderLineDemands);
         List<DocByQty> GetMrpData(DateTime startDate, DateTime endDate, List<string> whsCodes);
-        void CompleteNesting(int docEntry);
+        void CompleteNesting(Company EBSU, int docEntry);
     }
 }

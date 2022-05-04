@@ -1,11 +1,14 @@
 ﻿using System.Diagnostics;
+using EBSU_API.Services.SapDocServices.DocLinesServices.Interface;
 using EBSU_API.Services.SapDocServices.Interface;
-using EBSU_API.Services.SapDocServices.SapDocLinesServices;
 using EBSUStandardLibrary.MDL.FloorFeedBack;
 using EBSUStandardLibrary.MDL.ProductionOrderEntities;
 using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.MDL.SapModel.ResourceHierarchy;
 using EBSUStandardLibrary.Models;
+using EBSUStandardLibrary.Services.SapDocServices;
+using EBSUStandardLibrary.Services.SapDocServices.Interface;
+using EBSUStandardLibrary.Services.SapDocServices.SapDocLinesServices;
 using EBSUStandardLibrary.Utilities.Converter;
 using EBSUStandardLibrary.Utilities.ExceptionError;
 using EBSUStandardLibrary.Utilities.Validator;
@@ -16,13 +19,13 @@ namespace EBSU_API.Services.SapDocServices
     public class ProductionOrdersService : IProductionOrdersService
 
     {
-        private Wor1Service wor1Service;
+        private readonly IProductionOrdersLineService _productionOrdersLineService;
         private Wor4Service wor4Service;
-        private ObinService obinService;
+        private IObinService _obinService;
         private OwhsService owhsService;
         private readonly IDocumentService _documentService;
         private readonly SapContext _context;
-        private OittService oittService;
+        private readonly IOittService _oittService;
         private OrcjService orcjService;
 
 
@@ -30,10 +33,13 @@ namespace EBSU_API.Services.SapDocServices
         private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
 
 
-        public ProductionOrdersService(IDocumentService documentService, SapContext context)
+        public ProductionOrdersService(IDocumentService documentService, SapContext context, IProductionOrdersLineService productionOrdersLineService, IOittService oittService, IObinService obinService)
         {
             _documentService = documentService;
             _context = context;
+            _productionOrdersLineService = productionOrdersLineService;
+            _oittService = oittService;
+            _obinService = obinService;
         }
 
         public ProductionOrders GetDoc(Company EBSU, int docEntry)
@@ -88,21 +94,18 @@ namespace EBSU_API.Services.SapDocServices
 
             //////////////////////////////////////
 
-            if (po.UserFields.Fields.Item("U_RoutingNum").Value.ToString().Length <=
-                0) //if routing num doesnt exist already init it for this owor
+            if (po.UserFields.Fields.Item("U_RoutingNum").Value == null || po.UserFields.Fields.Item("U_RoutingNum").Value.ToString().Length <= 0) //if routing num doesnt exist already init it for this owor
             {
-                recordset.DoQuery("select U_RoutingNum from oitt where code = '" + po.ItemNo.ToString() + "'");
-                recordset.MoveFirst();
-                po.UserFields.Fields.Item("U_RoutingNum").Value = recordset.Fields.Item(0).Value.ToString();
+                po.UserFields.Fields.Item("U_RoutingNum").Value = _oittService.GetRootingNum(po.ItemNo);
             }
 
             //////////////////////////////////////
 
 
             //find an existing routing related to the warehouse and item
-            nameByStageId = wor4Service.GetStageNameByStageId(po.Stages);
+            nameByStageId = _productionOrdersLineService.GetStageNameByStageId(po.Stages);
             routingNum = plantCode + "[" + po.UserFields.Fields.Item("U_RoutingNum").Value.ToString() + "]";
-            ressourceByStageName = wor1Service.GetResourceByStageOfRouting(EBSU, routingNum);
+            ressourceByStageName = _productionOrdersLineService.GetResourceByStageOfRouting(EBSU, routingNum);
             ValidateRouting.Validate(nameByStageId, ressourceByStageName, updateDoc.DocEntry, updateDoc.WhsCode,
                 routingNum);
 
@@ -126,7 +129,7 @@ namespace EBSU_API.Services.SapDocServices
             ////////////////////////////////////////////////////
 
             //ProductionOrders_Lines line = Rset.Lines;
-            IList<ProductionOrdersLineModel> lines = wor1Service.DeleteAllLineOfOworAndSavingItems(po);
+            IList<ProductionOrdersLineModel> lines = _productionOrdersLineService.DeleteAllLineOfOworAndSavingItems(po);
 
             PopulateOworWithGivenResourceAndItem(po, lines, ressourceByStageName, nameByStageId);
 
@@ -135,7 +138,7 @@ namespace EBSU_API.Services.SapDocServices
             SetUpStartDateFowardRoutingDate(EBSU, po, po.StartDate);
             Update(EBSU, po);
 
-            wor4Service.AffectChangesToStages(routingNum, po);
+            _productionOrdersLineService.AffectChangesToStages(routingNum, po);
 
 
         }
@@ -158,7 +161,7 @@ namespace EBSU_API.Services.SapDocServices
                 po.UserFields.Fields.Item("U_WorkOrderRef").Value = doc.WorkOrderRef;
             if (doc.Father != null)
                 po.UserFields.Fields.Item("U_fatherWOdocEntry").Value = doc.Father;
-            po.UserFields.Fields.Item("U_RoutingNum").Value = oittService.GetRootingNum(doc.ItemCode);
+            po.UserFields.Fields.Item("U_RoutingNum").Value = _oittService.GetRootingNum(doc.ItemCode);
             return Add(EBSU, po);
 
 
@@ -211,7 +214,7 @@ namespace EBSU_API.Services.SapDocServices
                 po.UpdateAllocation = BoUpdateAllocationEnum.bouaRunCalculation;
                 po.RoutingDateCalculation = ResourceAllocationEnum.raEndDateBackwards;
                 po.UserFields.Fields.Item("U_WorkOrderRef").Value = $"{so.DocNum}.{so.Lines.LineNum}-1";
-                po.UserFields.Fields.Item("U_RoutingNum").Value = oittService.GetRootingNum(so.Lines.ItemCode);
+                po.UserFields.Fields.Item("U_RoutingNum").Value = _oittService.GetRootingNum(so.Lines.ItemCode);
                 var newKey = Add(EBSU, po);
 
 
@@ -287,7 +290,7 @@ namespace EBSU_API.Services.SapDocServices
             SAPbobsCOM.Documents ReceiptProd =
                 (SAPbobsCOM.Documents)(EBSU.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oInventoryGenEntry));
             po.GetByKey(doc.DocEntry);
-            wor1Service.FindLineByItemCode(po, doc.ResCode, doc.StageId); //set the doc to the line of the resCode;
+            _productionOrdersLineService.FindLineByItemCode(po, doc.ResCode, doc.StageId); //set the doc to the line of the resCode;
 
             if (_context.Wor1s
                     .FirstOrDefault(
@@ -302,18 +305,18 @@ namespace EBSU_API.Services.SapDocServices
             switch (flushType)
             {
                 case "R": //resource
-                    wor1Service.AddReleaseQtyToResourceLinesReceipt(po, ReceiptEXit, doc.Quantity);
+                    _productionOrdersLineService.AddReleaseQtyToResourceLinesReceipt(po, ReceiptEXit, doc.Quantity);
                     _documentService.Add(EBSU, ReceiptEXit);
                     return;
                 case "S": //stage
-                    wor1Service.AddReleaseQtyToResourceLinesReceipt(po, ReceiptEXit, doc.Quantity);
-                    wor1Service.BackFlushItemsOfStage(EBSU, po, ReceiptEXit, doc.Quantity);
+                    _productionOrdersLineService.AddReleaseQtyToResourceLinesReceipt(po, ReceiptEXit, doc.Quantity);
+                    _productionOrdersLineService.BackFlushItemsOfStage(EBSU, po, ReceiptEXit, doc.Quantity);
                     _documentService.Add(EBSU, ReceiptEXit);
                     return;
                 case "W": //workorder
-                    wor1Service.AddReleaseQtyToResourceLinesReceipt(po, ReceiptEXit, doc.Quantity);
-                    wor1Service.BackFlushItemsOfStage(EBSU, po, ReceiptEXit, doc.Quantity);
-                    wor1Service.FindLineByItemCode(po, doc.ResCode, doc.StageId); //set the doc to the line of the resCode;
+                    _productionOrdersLineService.AddReleaseQtyToResourceLinesReceipt(po, ReceiptEXit, doc.Quantity);
+                    _productionOrdersLineService.BackFlushItemsOfStage(EBSU, po, ReceiptEXit, doc.Quantity);
+                    _productionOrdersLineService.FindLineByItemCode(po, doc.ResCode, doc.StageId); //set the doc to the line of the resCode;
                     AddReleaseQtyToOworLinesReceipt(EBSU, po, ReceiptProd, doc.Quantity);
                     if (po.ProductionOrderOrigin ==
                         BoProductionOrderOriginEnum.bopooSalesOrder) //only for emballage resource type
@@ -393,8 +396,8 @@ namespace EBSU_API.Services.SapDocServices
                 else po.UserFields.Fields.Item("U_toBinCode").Value = "WIP";
             }
 
-            int binAbsEntry = obinService
-                .GetBinDTO(EBSU, po.Warehouse + "-" + (po.UserFields.Fields.Item("U_toBinCode").Value ?? "WIP"))
+            int binAbsEntry = _obinService
+                .GetBinDto(po.Warehouse + "-" + (po.UserFields.Fields.Item("U_toBinCode").Value ?? "WIP"))
                 .BinAbsEntry;
             ;
             Debug.WriteLine("toBinCode:" + binAbsEntry);
@@ -418,10 +421,11 @@ namespace EBSU_API.Services.SapDocServices
                             nameByStageId[stageId])) //on regarde si le stage contient bien les resource dans le bon stage
                     {
                         List<ProductionOrdersLineModel> ressourcesByStage = ressourceByStageName[nameByStageId[stageId]];
-                        ressourcesByStage.ForEach(x => wor1Service.AddProductionOrderLine(po, x.StageId, x.ItemCode,
-                            x.ItemType,
-                            x.Warehouse, x.IssueMethod, x.BaseQty, x.U_Pull, x.FromBin,
-                            x.U_BOMFLUSH)); //rajoute toutes les resource du stage
+                        ressourcesByStage.ForEach(x => _productionOrdersLineService.AddProductionOrderLine(po,new ProductionOrdersLineModel(){StageId = x.StageId,
+                            ItemCode=x.ItemCode,
+                            ItemType=x.ItemType,
+                            Warehouse = x.Warehouse,IssueMethod = x.IssueMethod,BaseQty = x.BaseQty,U_Pull = x.U_Pull,FromBin = x.FromBin,
+                            U_BOMFLUSH = x.U_BOMFLUSH})); //rajoute toutes les resource du stage
                     }
 
 
@@ -430,8 +434,9 @@ namespace EBSU_API.Services.SapDocServices
 
                 }
 
-                wor1Service.AddProductionOrderLine(po, lines[m].StageId, lines[m].ItemCode, lines[m].ItemType, po.Warehouse,
-                    lines[m].IssueMethod, lines[m].BaseQty, lines[m].U_Pull, lines[m].FromBin); //ajout d'item
+                _productionOrdersLineService.AddProductionOrderLine(po, new ProductionOrdersLineModel(){
+                   StageId = lines[m].StageId,ItemCode = lines[m].ItemCode,ItemType = lines[m].ItemType,Warehouse = po.Warehouse,
+                   IssueMethod = lines[m].IssueMethod,BaseQty = lines[m].BaseQty,U_Pull = lines[m].U_Pull,FromBin = lines[m].FromBin}); //ajout d'item
 
 
             }
@@ -447,11 +452,9 @@ namespace EBSU_API.Services.SapDocServices
             ProductionOrders po = (ProductionOrders)EBSU.GetBusinessObject(BoObjectTypes.oProductionOrders);
             po.GetByKey(poLine.DocEntry);
 
-            if (!wor1Service.FindLineByItemCode(po, poLine.ItemCode,
-                    poLine.StageId)) //set the line and return true if found
-                throw new Exception("Resource wasn't found");
+            _productionOrdersLineService.FindLineByItemCode(po, poLine.ItemCode, poLine.StageId);
 
-            ProductionOrders_Lines resourceLine = po.Lines; //save the line into an object to keep it
+                ProductionOrders_Lines resourceLine = po.Lines; //save the line into an object to keep it
             resourceLine.UserFields.Fields.Item("U_rowStatus").Value =
                 poLine.Status; //change the status of one row not used by sap but only by us
             string flushType =
@@ -460,7 +463,7 @@ namespace EBSU_API.Services.SapDocServices
                 flushType ==
                 "W") //mettre les items en in progress seulement si la resource est de type Stage
             {
-                wor1Service.UpdateItemsRowStatusOfStage(po, poLine.StageId, poLine.Status);
+                _productionOrdersLineService.UpdateItemsRowStatusOfStage(po, poLine.StageId, poLine.Status);
             }
 
             switch (poLine.Status)
@@ -470,7 +473,7 @@ namespace EBSU_API.Services.SapDocServices
                             x.StageId.Equals(poLine.StageId) && x.DocEntry.Equals(poLine.DocEntry)).Status !=
                         "I") //si le stage n'est pas commencer le commencer
                     {
-                        wor4Service.UpdateStatusOfStage(poLine.DocEntry, poLine.StageId, poLine.Status);
+                        _productionOrdersLineService.UpdateStatusOfStage(poLine.DocEntry, poLine.StageId, poLine.Status);
                     }
 
 
@@ -483,7 +486,7 @@ namespace EBSU_API.Services.SapDocServices
                     if (
                         count == 0) //regarde si cest la derniere resource complete et si cest le cas met le stage en completé
                     {
-                        wor4Service.UpdateStatusOfStage(poLine.DocEntry, poLine.StageId, poLine.Status);
+                        _productionOrdersLineService.UpdateStatusOfStage(poLine.DocEntry, poLine.StageId, poLine.Status);
                     }
 
                     if (flushType == "W")
@@ -568,7 +571,7 @@ namespace EBSU_API.Services.SapDocServices
             DateTime currentStartDate = startDate;
             DateTime lastEndDate;
 
-            if (wor1Service.GoToResource(po, resCode: resource)) //go to first resource if doesnt exist return error
+            if (_productionOrdersLineService.GoToResource(po, resCode: resource)) //go to first resource if doesnt exist return error
             {
 
                 currentStage = po.Lines.StageID; //set the current starting stage
@@ -596,11 +599,11 @@ namespace EBSU_API.Services.SapDocServices
                 }
 
                 po.Lines.ResourceAllocation = ResourceAllocationEnum.raStartDateForwards;
-                wor1Service.GoToFirstResourceOfGivenStage(po, po.Lines.StageID);
+                _productionOrdersLineService.GoToFirstResourceOfGivenStage(po, po.Lines.StageID);
                 lastEndDate = GetEndDateFromStartDateForGivenLine(po, currentStartDate);
                 Debug.WriteLine("Current resource: " + po.Lines.ItemNo + " endDate: " + lastEndDate);
                 DateTime currentEndDate = lastEndDate;
-                while (wor1Service.GoToNextResource(po))
+                while (_productionOrdersLineService.GoToNextResource(po))
                 {
                     Debug.WriteLine("Current resource: " + po.Lines.ItemNo + " startDate: " + currentStartDate);
                     if (currentStage != po.Lines.StageID)

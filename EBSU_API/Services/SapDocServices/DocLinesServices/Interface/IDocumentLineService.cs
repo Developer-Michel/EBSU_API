@@ -3,7 +3,7 @@ using SAPbobsCOM;
 
 namespace EBSU_API.Services.SapDocServices.Interface
 {
-    internal interface IDocumentLineService
+    public interface IDocumentLineService
     {
         void AddQtyToDocGoodReceiptLine(Documents doc, Documents goodReceipt, double qty);
         void AddQtyToAllDocGoodReceiptLine(Documents doc, Documents goodReceipt, List<DocumentLineModel> lines);
