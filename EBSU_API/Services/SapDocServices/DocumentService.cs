@@ -1,14 +1,14 @@
 ﻿
 using EBSU_API.Services.SapDocServices.Interface;
 using EBSUStandardLibrary.MDL.Login;
-using EBSUStandardLibrary.MDL.SapModel;
-using EBSUStandardLibrary.MDL.SapModel.StockTransfers;
 using EBSUStandardLibrary.Models;
 using EBSUStandardLibrary.Utilities.Converter;
 using EBSUStandardLibrary.Utilities.ExceptionError;
 using SAPbobsCOM;
 using System.Diagnostics;
-using System.Reflection.Metadata;
+using EBSU_API.Services.SapDocServices.DocLinesServices.Interface;
+using EBSUStandardLibrary.MDL.SapModel;
+using EBSUStandardLibrary.MDL.SapModel.StockTransfers;
 using EBSUStandardLibrary.Services.SapDocServices.Interface;
 
 
@@ -19,18 +19,16 @@ namespace EBSU_API.Services
         private readonly SapContext _sapContext;
         private readonly IDocumentLineService _documentLineService;
         private readonly IPackageService _packageService;
-        private readonly IObinService _obinService;
         private readonly IOwhsService _owhsService;
         private readonly IStockTransferService _stockTransferService;
         //private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
         //private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
-        private DocumentService(SapContext sapContext, IDocumentLineService documentLineService, IStockTransferService stockTransferService, IPackageService packageService, IObinService obinService, IOwhsService owhsService)
+        public DocumentService(SapContext sapContext, IDocumentLineService documentLineService, IStockTransferService stockTransferService, IPackageService packageService, IOwhsService owhsService)
         {
             _sapContext = sapContext;
             _documentLineService = documentLineService;
             _stockTransferService = stockTransferService;
             _packageService = packageService;
-            _obinService = obinService;
             _owhsService = owhsService;
         }
 
@@ -213,20 +211,16 @@ namespace EBSU_API.Services
 
         public int GoodReceiptPo(Company EBSU, DocumentModel doc, UserDto user)
         {
-            using SapContext context = new SapContext();
 
             Documents receiptNote = (Documents)EBSU.GetBusinessObject(BoObjectTypes.oPurchaseDeliveryNotes);
             receiptNote.Comments += "USER: " + user.UserName + ":" + user.UserCode;
-            //if (existingDoc != null)
-            //    receiptProd.GetByKey(existingDoc.DocEntry);
             var opor = GetDoc(EBSU, BoObjectTypes.oPurchaseOrders, doc.DocEntry);
             foreach (var line in doc.Lines)
             {
                 AddItemQtyOfDocInReceiptWithLine(opor, receiptNote, line.VisOrder, line.Quantity);
             }
 
-            //if(existingDoc!=null)
-            //    return Update(EBSU, receiptProd, userId);
+ 
 
             var newDocKey = Add(EBSU, receiptNote);
 
@@ -295,11 +289,12 @@ namespace EBSU_API.Services
             int defBin = _owhsService.GetDefaultBin(doc.Lines[0].Warehouse);
             var whsCode = doc.Lines[0].Warehouse!.ToString();
 
-            _stockTransferService.InsertStockTransfer(EBSU,
+            _stockTransferService.CreateDoc(EBSU,
                 new StockTransferModel()
                 {
                     FromWhsCode = whsCode,
                     ToWhsCode = whsCode,
+                    Comments = "User: "+ user.UserName,
                     Lines = doc.Lines.Select(x => new StockTransferLineModel()
                     {
                         FromWhsCode = whsCode,
@@ -310,8 +305,7 @@ namespace EBSU_API.Services
                         Quantity = x.Quantity,
                         UomEntry = x.UomEntry,
                         UReference = x.Reference
-                    }).ToList()
-                }, user);
+                    }).ToList()});
         }
 
         public void GenExit(Company EBSU, DocumentModel doc, UserDto user)

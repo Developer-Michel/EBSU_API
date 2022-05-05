@@ -1,9 +1,11 @@
 ﻿using EBSU_API.Helpers;
+using EBSU_API.Services.SapDocServices.DocLinesServices.Interface;
+using EBSU_API.Services.SapDocServices.Interface;
 using SAPbobsCOM;
 
-namespace EBSU_API.Services.SapDocServices
+namespace EBSU_API.Services.SapDocServices.DocLinesServices
 {
-    public class PackageService
+    public class PackageService:IPackageService
     {
 
         public PackageService()

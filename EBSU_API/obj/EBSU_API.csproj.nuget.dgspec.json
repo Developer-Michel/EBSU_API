@@ -1,24 +1,27 @@
 {
   "format": 1,
   "restore": {
-    "E:\\repos\\EBSU_API2\\EBSU_API\\EBSU_API.csproj": {}
+    "D:\\Repos\\EBSU_API2\\EBSU_API\\EBSU_API.csproj": {}
   },
   "projects": {
-    "E:\\repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj": {
+    "D:\\Repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "E:\\repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj",
+        "projectUniqueName": "D:\\Repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj",
         "projectName": "EBSUStandardLibrary",
-        "projectPath": "E:\\repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj",
-        "packagesPath": "C:\\Users\\miche\\.nuget\\packages\\",
-        "outputPath": "E:\\repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\obj\\",
+        "projectPath": "D:\\Repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj",
+        "packagesPath": "C:\\Users\\mracicotnguyen\\.nuget\\packages\\",
+        "outputPath": "D:\\Repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
-          "C:\\Program Files\\dotnet\\sdk\\NuGetFallbackFolder"
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages",
+          "C:\\Program Files (x86)\\Microsoft\\Xamarin\\NuGet\\"
         ],
         "configFilePaths": [
-          "C:\\Users\\miche\\AppData\\Roaming\\NuGet\\NuGet.Config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
+          "C:\\Users\\mracicotnguyen\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Xamarin.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net6.0"
@@ -99,21 +102,24 @@
         }
       }
     },
-    "E:\\repos\\EBSU_API2\\EBSU_API\\EBSU_API.csproj": {
+    "D:\\Repos\\EBSU_API2\\EBSU_API\\EBSU_API.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "E:\\repos\\EBSU_API2\\EBSU_API\\EBSU_API.csproj",
+        "projectUniqueName": "D:\\Repos\\EBSU_API2\\EBSU_API\\EBSU_API.csproj",
         "projectName": "EBSU_API",
-        "projectPath": "E:\\repos\\EBSU_API2\\EBSU_API\\EBSU_API.csproj",
-        "packagesPath": "C:\\Users\\miche\\.nuget\\packages\\",
-        "outputPath": "E:\\repos\\EBSU_API2\\EBSU_API\\obj\\",
+        "projectPath": "D:\\Repos\\EBSU_API2\\EBSU_API\\EBSU_API.csproj",
+        "packagesPath": "C:\\Users\\mracicotnguyen\\.nuget\\packages\\",
+        "outputPath": "D:\\Repos\\EBSU_API2\\EBSU_API\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
-          "C:\\Program Files\\dotnet\\sdk\\NuGetFallbackFolder"
+          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages",
+          "C:\\Program Files (x86)\\Microsoft\\Xamarin\\NuGet\\"
         ],
         "configFilePaths": [
-          "C:\\Users\\miche\\AppData\\Roaming\\NuGet\\NuGet.Config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
+          "C:\\Users\\mracicotnguyen\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config",
+          "C:\\Program Files (x86)\\NuGet\\Config\\Xamarin.Offline.config"
         ],
         "originalTargetFrameworks": [
           "net6.0"
@@ -126,8 +132,8 @@
           "net6.0": {
             "targetAlias": "net6.0",
             "projectReferences": {
-              "E:\\repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj": {
-                "projectPath": "E:\\repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj"
+              "D:\\Repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj": {
+                "projectPath": "D:\\Repos\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary\\EBSUStandardLibrary.csproj"
               }
             }
           }

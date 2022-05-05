@@ -9,6 +9,7 @@ using EBSUStandardLibrary.MDL.SapModel;
 using SAPbobsCOM;
 using System.Diagnostics;
 using EBSU_API.DAO;
+using EBSU_API.Models;
 using EBSU_API.Services.Interface;
 using EBSU_API.Services.SapDocServices.Interface;
 using EBSUStandardLibrary.MDL.SapModel.DocLineModel;
@@ -22,14 +23,14 @@ namespace EBSU_API.Controllers
     {
         private readonly SapContext _context;
         private readonly IProductionOrdersService _productionOrdersService;
-        private readonly IDocumentLineService _docLineService;
         private readonly IDocumentService _documentService;
         private readonly IInmemoryDao _inMemoryDao;
+
+        private readonly AppSettings _appSettings;
         //private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
         //private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
-        private FloorFeedBackService(IDocumentLineService docLineService, IDocumentService documentService, IInmemoryDao inMemoryDao, IProductionOrdersService productionOrdersService, SapContext context)
+        public FloorFeedBackService(IDocumentService documentService, IInmemoryDao inMemoryDao, IProductionOrdersService productionOrdersService, SapContext context)
         {
-            _docLineService = docLineService;
             _documentService = documentService;
             _inMemoryDao = inMemoryDao;
             _productionOrdersService = productionOrdersService;
@@ -134,16 +135,17 @@ namespace EBSU_API.Controllers
         }
         public void GetInventoryMrpData(List<DocByQty> allDocNotFilter,List<string> whsCodes)
         {
+            using SapContext context = new SapContext(_appSettings.ConnectionStrings.EBSU_API);
             var watch = new System.Diagnostics.Stopwatch();
 
             watch.Start();
             Debug.WriteLine("GetInventoryMrpData started");
             lock (allDocNotFilter)
-                allDocNotFilter.AddRange(_context.Oibqs.Where(x => whsCodes.Contains(x.WhsCode)).Select(i => new DocByQty
+                allDocNotFilter.AddRange(context.Oibqs.Where(x => whsCodes.Contains(x.WhsCode)).Select(i => new DocByQty
                 {
                     docEntry = "Inventory", qty = Convert.ToDecimal(i.OnHandQty), docType = "OIBQ", groupType = 'I',
                     whsCode = i.WhsCode, itemCode = i.ItemCode,
-                    reference = _context.Obins.FirstOrDefault(x => x.AbsEntry == i.BinAbs).BinCode
+                    reference = context.Obins.FirstOrDefault(x => x.AbsEntry == i.BinAbs).BinCode
                 }).ToList());
             watch.Stop();
             Debug.WriteLine("GetInventoryMrpData  ended "+ allDocNotFilter.Where(x=>x.groupType=='I').ToList().Count +" " + watch.ElapsedMilliseconds);
@@ -151,26 +153,26 @@ namespace EBSU_API.Controllers
         public void GetTransferOrderMrpData(List<DocByQty> allDocNotFilter,DateTime startDate, DateTime endDate, List<string> whsCodes)
         {
             var watch = new System.Diagnostics.Stopwatch();
-
+            using SapContext context = new SapContext(_appSettings.ConnectionStrings.EBSU_API);
             watch.Start();
             Debug.WriteLine("GetTransferOrderMrpData started");
             lock (allDocNotFilter)
-                allDocNotFilter.AddRange(_context.Wtr1s.Where(x => whsCodes.Contains(x.FromWhsCod) && x.ShipDate <= endDate && x.ShipDate >= startDate && x.LineStatus == "O").Select(transfer => new DocByQty { docEntry = transfer.DocEntry + $".{transfer.LineNum}", qty = -Convert.ToDecimal(transfer.OpenQty), docType = "WTR1", date = transfer.ShipDate, groupType = 'D', reference = "FROM: " + transfer.WhsCode, whsCode = transfer.FromWhsCod, itemCode = transfer.ItemCode }).ToList());
+                allDocNotFilter.AddRange(context.Wtr1s.Where(x => whsCodes.Contains(x.FromWhsCod) && x.ShipDate <= endDate && x.ShipDate >= startDate && x.LineStatus == "O").Select(transfer => new DocByQty { docEntry = transfer.DocEntry + $".{transfer.LineNum}", qty = -Convert.ToDecimal(transfer.OpenQty), docType = "WTR1", date = transfer.ShipDate, groupType = 'D', reference = "FROM: " + transfer.WhsCode, whsCode = transfer.FromWhsCod, itemCode = transfer.ItemCode }).ToList());
             lock (allDocNotFilter)
-                allDocNotFilter.AddRange(_context.Wtr1s.Where(x => whsCodes.Contains(x.WhsCode) && x.ShipDate <= endDate && x.ShipDate >= startDate && x.LineStatus == "O").Select(transfer => new DocByQty { docEntry = transfer.DocEntry + $".{transfer.LineNum}", qty = Convert.ToDecimal(transfer.OpenQty), docType = "WTR1", date = transfer.ShipDate, groupType = 'S', reference = "TO: " + transfer.FromWhsCod, whsCode = transfer.WhsCode, itemCode = transfer.ItemCode }).ToList());
+                allDocNotFilter.AddRange(context.Wtr1s.Where(x => whsCodes.Contains(x.WhsCode) && x.ShipDate <= endDate && x.ShipDate >= startDate && x.LineStatus == "O").Select(transfer => new DocByQty { docEntry = transfer.DocEntry + $".{transfer.LineNum}", qty = Convert.ToDecimal(transfer.OpenQty), docType = "WTR1", date = transfer.ShipDate, groupType = 'S', reference = "TO: " + transfer.FromWhsCod, whsCode = transfer.WhsCode, itemCode = transfer.ItemCode }).ToList());
             watch.Stop();
             Debug.WriteLine("GetTransferOrderMrpData  ended " + watch.ElapsedMilliseconds);
         }
         public void GetTransferOrderRequestMrpData(List<DocByQty> allDocNotFilter, DateTime startDate, DateTime endDate, List<string> whsCodes)
         {
             var watch = new System.Diagnostics.Stopwatch();
-
+            using SapContext context = new SapContext(_appSettings.ConnectionStrings.EBSU_API);
             watch.Start();
             Debug.WriteLine("GetTransferOrderMrpRequestData started");
             lock (allDocNotFilter)
-                allDocNotFilter.AddRange(_context.Wtq1s.Where(x => whsCodes.Contains(x.FromWhsCod) && x.ShipDate <= endDate && x.ShipDate >= startDate && x.LineStatus == "O").Select(transfer => new DocByQty { docEntry = transfer.DocEntry + $".{transfer.LineNum}", qty = -Convert.ToDecimal(transfer.OpenQty), docType = "WTQ1", date = transfer.ShipDate, groupType = 'R', reference = "TO: " + transfer.WhsCode, whsCode = transfer.FromWhsCod, itemCode = transfer.ItemCode }).ToList());
+                allDocNotFilter.AddRange(context.Wtq1s.Where(x => whsCodes.Contains(x.FromWhsCod) && x.ShipDate <= endDate && x.ShipDate >= startDate && x.LineStatus == "O").Select(transfer => new DocByQty { docEntry = transfer.DocEntry + $".{transfer.LineNum}", qty = -Convert.ToDecimal(transfer.OpenQty), docType = "WTQ1", date = transfer.ShipDate, groupType = 'R', reference = "TO: " + transfer.WhsCode, whsCode = transfer.FromWhsCod, itemCode = transfer.ItemCode }).ToList());
             lock (allDocNotFilter)
-                allDocNotFilter.AddRange(_context.Wtq1s.Where(x => whsCodes.Contains(x.WhsCode) && x.ShipDate <= endDate && x.ShipDate >= startDate && x.LineStatus == "O").Select(transfer => new DocByQty { docEntry = transfer.DocEntry + $".{transfer.LineNum}", qty = Convert.ToDecimal(transfer.OpenQty), docType = "WTQ1", date = transfer.ShipDate, groupType = 'R', reference = "FROM: " + transfer.FromWhsCod, whsCode = transfer.WhsCode, itemCode = transfer.ItemCode }).ToList());
+                allDocNotFilter.AddRange(context.Wtq1s.Where(x => whsCodes.Contains(x.WhsCode) && x.ShipDate <= endDate && x.ShipDate >= startDate && x.LineStatus == "O").Select(transfer => new DocByQty { docEntry = transfer.DocEntry + $".{transfer.LineNum}", qty = Convert.ToDecimal(transfer.OpenQty), docType = "WTQ1", date = transfer.ShipDate, groupType = 'R', reference = "FROM: " + transfer.FromWhsCod, whsCode = transfer.WhsCode, itemCode = transfer.ItemCode }).ToList());
             watch.Stop();
             Debug.WriteLine("GetTransferOrderMrpData  ended " + watch.ElapsedMilliseconds);
         }
@@ -189,14 +191,14 @@ namespace EBSU_API.Controllers
         public void GetWorkOrderMrpData(List<DocByQty> allDocNotFilter,DateTime startDate, DateTime endDate, List<string> whsCodes)
         {
             var watch = new System.Diagnostics.Stopwatch();
-
+            using SapContext context = new SapContext(_appSettings.ConnectionStrings.EBSU_API);
             watch.Start();
             Debug.WriteLine("GetWorkOrderMrpData started");
-            var owors = _context.Owors.Where(x => whsCodes.Contains(x.Warehouse)).ToList();
+            var owors = context.Owors.Where(x => whsCodes.Contains(x.Warehouse)).ToList();
             lock (allDocNotFilter)
             {
                 allDocNotFilter.AddRange(owors.Where(x => x.DueDate <= endDate && x.DueDate >= startDate && (x.Status != "L" || x.Status != "C")).Select(x => new DocByQty { docEntry = x.DocEntry + "", qty = Convert.ToDecimal(x.PlannedQty), docType = "OWOR", date = x.DueDate, groupType = 'S', whsCode = x.Warehouse, itemCode = x.ItemCode }).ToList());
-                allDocNotFilter.AddRange(_context.Wor1s.Where(x => whsCodes.Contains(x.WareHouse) && x.StartDate <= endDate && x.StartDate >= startDate && x.ItemType == 4 && x.Status != "C").Select(x => new DocByQty { docEntry = x.DocEntry + $".{x.VisOrder}", qty = -Convert.ToDecimal(x.PlannedQty), reference = _context.Owors.First(y => y.DocEntry == x.DocEntry).UWorkOrderRef, docType = "WOR1", date = x.StartDate, groupType = 'D', whsCode = x.WareHouse, itemCode = x.ItemCode }).ToList());
+                allDocNotFilter.AddRange(context.Wor1s.Where(x => whsCodes.Contains(x.WareHouse) && x.StartDate <= endDate && x.StartDate >= startDate && x.ItemType == 4 && x.Status != "C").Select(x => new DocByQty { docEntry = x.DocEntry + $".{x.VisOrder}", qty = -Convert.ToDecimal(x.PlannedQty), reference = context.Owors.First(y => y.DocEntry == x.DocEntry).UWorkOrderRef, docType = "WOR1", date = x.StartDate, groupType = 'D', whsCode = x.WareHouse, itemCode = x.ItemCode }).ToList());
             }
             watch.Stop();
             Debug.WriteLine("GetWorkOrderMrpData ended "+watch.ElapsedMilliseconds);

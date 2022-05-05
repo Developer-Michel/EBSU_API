@@ -9,7 +9,7 @@ namespace EBSU_API.Services.SapDocServices.DocLinesServices
     {
 
 
-        private StockTransferLineService()
+        public StockTransferLineService()
         {
         }
 

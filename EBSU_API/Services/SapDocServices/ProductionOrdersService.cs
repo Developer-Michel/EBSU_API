@@ -20,26 +20,27 @@ namespace EBSU_API.Services.SapDocServices
 
     {
         private readonly IProductionOrdersLineService _productionOrdersLineService;
-        private Wor4Service wor4Service;
         private IObinService _obinService;
-        private OwhsService owhsService;
+        private IOwhsService _owhsService;
         private readonly IDocumentService _documentService;
         private readonly SapContext _context;
         private readonly IOittService _oittService;
-        private OrcjService orcjService;
+        private readonly IOrcjService _orcjService;
 
 
         private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
         private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
 
 
-        public ProductionOrdersService(IDocumentService documentService, SapContext context, IProductionOrdersLineService productionOrdersLineService, IOittService oittService, IObinService obinService)
+        public ProductionOrdersService(IDocumentService documentService, SapContext context, IProductionOrdersLineService productionOrdersLineService, IOittService oittService, IObinService obinService, IOwhsService owhsService, IOrcjService orcjService)
         {
             _documentService = documentService;
             _context = context;
             _productionOrdersLineService = productionOrdersLineService;
             _oittService = oittService;
             _obinService = obinService;
+            _owhsService = owhsService;
+            _orcjService = orcjService;
         }
 
         public ProductionOrders GetDoc(Company EBSU, int docEntry)
@@ -657,16 +658,15 @@ namespace EBSU_API.Services.SapDocServices
         public DateTime GetEndDateFromStartDateForGivenLine(ProductionOrders po, DateTime startDate)
         {
             double resourceTotalCost = po.Lines.PlannedQuantity;
-            using SapContext context = new SapContext();
             DateTime endDate = startDate;
             double availableResource =
-                orcjService.GetAvailableOfResourceForGivenDateExcludingDoc(endDate, po.Lines.ItemNo, po.AbsoluteEntry);
+                _orcjService.GetAvailableOfResourceForGivenDateExcludingDoc(endDate, po.Lines.ItemNo, po.AbsoluteEntry);
             while (resourceTotalCost > 0 && availableResource > 0)
             {
                 resourceTotalCost -= availableResource;
                 endDate.AddDays(1);
                 availableResource =
-                    orcjService.GetAvailableOfResourceForGivenDateExcludingDoc(endDate, po.Lines.ItemNo, po.AbsoluteEntry);
+                    _orcjService.GetAvailableOfResourceForGivenDateExcludingDoc(endDate, po.Lines.ItemNo, po.AbsoluteEntry);
             }
 
             return endDate;

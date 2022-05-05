@@ -14,7 +14,7 @@ namespace EBSU_API.Services
     {
         private readonly IDocumentService _documentService;
         private readonly IAchatAutomatiseService _achatAutomatiseService;
-        private TransferAndroidService(IDocumentService documentService, IAchatAutomatiseService achatAutomatiseService)
+        public TransferAndroidService(IDocumentService documentService, IAchatAutomatiseService achatAutomatiseService)
         {
             _documentService = documentService;
             _achatAutomatiseService = achatAutomatiseService;

@@ -169,3 +169,7 @@ E:\repos\EBSU_API2\EBSU_API\obj\Debug\net6.0\scopedcss\bundle\EBSU_API.styles.cs
 E:\repos\EBSU_API2\EBSU_API\obj\Debug\net6.0\EBSU_API.csproj.CopyComplete
 E:\repos\EBSU_API2\EBSU_API\obj\Debug\net6.0\EBSU_API.genruntimeconfig.cache
 E:\repos\EBSU_API2\EBSU_API\obj\Debug\net6.0\ref\EBSU_API.dll
+D:\Repos\EBSU_API2\EBSU_API\obj\Debug\net6.0\EBSU_API.RazorAssemblyInfo.cache
+D:\Repos\EBSU_API2\EBSU_API\obj\Debug\net6.0\EBSU_API.RazorAssemblyInfo.cs
+D:\Repos\EBSU_API2\EBSU_API\bin\Debug\net6.0\Resources\AchatAutomatiserOnglets.json
+D:\Repos\EBSU_API2\EBSU_API\bin\Debug\net6.0\sqlQueries.json

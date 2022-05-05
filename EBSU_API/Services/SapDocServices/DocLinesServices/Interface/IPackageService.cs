@@ -1,6 +1,6 @@
 ﻿using SAPbobsCOM;
 
-namespace EBSU_API.Services.SapDocServices.Interface
+namespace EBSU_API.Services.SapDocServices.DocLinesServices.Interface
 {
     public interface IPackageService
     {

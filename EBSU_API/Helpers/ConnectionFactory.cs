@@ -21,12 +21,12 @@ namespace EBSU_API.Helpers
     {
         private static ConnectionFactory INSTANCE = null;
         private Dictionary<string, SqlConnection> sqls= null;
-        private readonly IConfigurationRoot AppSettings;
+        private readonly IConfiguration AppSettings;
         private List<CustomCompany> compagnyUsed = null;
 
-        ConnectionFactory(IConfigurationRoot appSettings)
+        public ConnectionFactory(IConfiguration configuration)
         {
-            AppSettings = appSettings;
+            AppSettings = configuration;
 
             OitmVM.DefaultLabel = AppSettings["ResourcesPaths:DefaultLabel"];
             OitmVM.ReadRoot = AppSettings["ResourcesPaths:Read:Root"];

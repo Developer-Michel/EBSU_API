@@ -9,7 +9,7 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
     {
 
 
-        private DocumentLineService()
+        public DocumentLineService()
         {
         }
 

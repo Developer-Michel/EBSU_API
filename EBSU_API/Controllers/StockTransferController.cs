@@ -16,12 +16,10 @@ namespace EBSU_API.Controllers
     public class StockTransferController : Controller
     {
         private readonly IStockTransferService _stockTransferService;
-        private readonly IStockTransferLineService _stockTransferLineService;
         private Company EBSU;
-        public StockTransferController(IStockTransferService stockTransferService, IStockTransferLineService stockTransferLineService, ConnectionFactory connectionFactory)
+        public StockTransferController(IStockTransferService stockTransferService, ConnectionFactory connectionFactory)
         {
             _stockTransferService = stockTransferService;
-            _stockTransferLineService = stockTransferLineService;
             CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
             EBSU = connectionCompany.company;
         }
@@ -35,10 +33,8 @@ namespace EBSU_API.Controllers
             int docEntry = -1;
             try
             {
-
-                var sapDoc = _stockTransferService.CreateDoc(EBSU, doc);
-                _stockTransferLineService.AddLinesToDocument(sapDoc, doc.Lines);
-                docEntry = _stockTransferService.Add(EBSU, sapDoc);
+                doc.Comments = "User:" + data.User.UserName;// a changer de place
+                docEntry= _stockTransferService.CreateDoc(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(docEntry));
                 return result.ResponseObject;
             }
@@ -62,10 +58,8 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-    
-                var sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-                _stockTransferLineService.AddLinesToDocument(sapDoc, doc.Lines);
-                _stockTransferService.Update(EBSU, sapDoc);
+
+                _stockTransferService.AddLinesToDoc(EBSU, doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -89,10 +83,7 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-           
-                StockTransfer sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-                _stockTransferLineService.RemoveLinesOfDocument(sapDoc, doc.Lines);
-                _stockTransferService.Update(EBSU, sapDoc);
+                _stockTransferService.RemoveLinesOfDoc(EBSU,doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -117,13 +108,10 @@ namespace EBSU_API.Controllers
             try
             {
             
-                var sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
+                
 
-
-                _stockTransferLineService.UpdateLines(sapDoc, doc.Lines);
-
-
-                _stockTransferService.Update(EBSU, sapDoc);
+                _stockTransferService.UpdateLinesOfDoc(EBSU, doc);
+                
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -147,10 +135,7 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                var sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-                _stockTransferService.ChangeDocStatus(sapDoc, doc.Status);
-
-                _stockTransferService.Update(EBSU, sapDoc);
+                _stockTransferService.ChangeDocStatus(EBSU,doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -174,9 +159,7 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                var sapDoc = _stockTransferService.GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(doc.ObjectType), doc.DocEntry);
-                _stockTransferService.PendingApproval(sapDoc);
-                _stockTransferService.Update(EBSU, sapDoc);
+                _stockTransferService.PendingApproval(EBSU,doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }

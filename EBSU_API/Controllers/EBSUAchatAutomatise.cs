@@ -20,15 +20,13 @@ namespace EBSU_API.Controllers
     {
         private readonly IAchatAutomatiseService _achatAutomatiseService;
         private Company EBSU;
-        private readonly ISAPAchatAutomatiseSerivce _sapAchatAutomatiseSerivce;
         private readonly ConnectionFactory _connectionFactory;
         // GET: api/<EBSUAchatAutomatise>
 
         // GET api/<ItemController>/5
-        public EBSUAchatAutomatise(IAchatAutomatiseService achatAutomatiseService, ISAPAchatAutomatiseSerivce sapAchatAutomatiseSerivce, ConnectionFactory connectionFactory)
+        public EBSUAchatAutomatise(IAchatAutomatiseService achatAutomatiseService, ConnectionFactory connectionFactory)
         {
             _achatAutomatiseService = achatAutomatiseService;
-            _sapAchatAutomatiseSerivce = sapAchatAutomatiseSerivce;
             _connectionFactory = connectionFactory;
             CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
             EBSU = connectionCompany.company;
@@ -57,7 +55,7 @@ namespace EBSU_API.Controllers
             try
             {
                 //return Ok(AchatAutomatiseService.Instance.RetournerListeCategorie().Result);
-                return Ok(_sapAchatAutomatiseSerivce.RetournerListeCategorie(EBSU).Result);
+                return Ok(_achatAutomatiseService.RetournerListeCategorie(EBSU).Result);
                 
             }
             catch (Exception ex)

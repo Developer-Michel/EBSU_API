@@ -217,7 +217,7 @@ namespace EBSU_API.SAPHelper
             //List<Item> items = new List<Item>();
 
             //ConnectionFactory.Instance.OpenSqlAsync();
-            //ConnectionFactory.Instance.ChangeSqlDataBase(appSettings["SAPDatabase"]);
+            //ConnectionFactory.Instance.ChangeSqlDataBase(_appSettings["SAPDatabase"]);
             //using (SqlCommand command = new SqlCommand(SelectOITM, ConnectionFactory.Instance.GetSqlConnection()))
             //{
             //    var reader = await command.ExecuteReaderAsync();

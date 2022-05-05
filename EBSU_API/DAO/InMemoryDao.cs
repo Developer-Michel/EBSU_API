@@ -3,6 +3,7 @@ using EBSUStandardLibrary.Models;
 using EBSUStandardLibrary.Models.SapModels;
 using System.Diagnostics;
 using System.Timers;
+using EBSU_API.Models;
 using EBSUStandardLibrary.Models.SapModelsStruct;
 using EBSUStandardLibrary.Services.SapDocServices.Interface;
 using EBSUStandardLibrary.Services.SapDocServices.SapDocLinesServices;
@@ -12,17 +13,19 @@ namespace EBSU_API.DAO
 {
     public class InMemoryDao: IInmemoryDao
     {
+        public AppSettings _appSettings;
         public List<Oitm> OitmList;
         public List<DocLineStruct> OpenPor1StructWithConvertedQtyList;
         public List<DocLineStruct> OpenPrq1StructWithConvertedQtyList;
         public List<string> ValidItemCodeList;
         public List<DocLineStruct> Rdr1StructList;
         public Dictionary<string, List<Itt1TreeChild>> Itt1Trees;
-        private readonly IUgp1Service _ugp1Service;
         public DateTime OldestDocSearch;
-        public InMemoryDao(IUgp1Service ugp1Service)
+        private IServiceScopeFactory Services { get; }
+        public InMemoryDao(AppSettings appSettings, IServiceScopeFactory services)
         {
-            _ugp1Service = ugp1Service;
+            _appSettings = appSettings;
+            Services = services;
             OldestDocSearch = DateTime.Today.AddYears(-1);
             Console.WriteLine(OldestDocSearch);
             Itt1Trees = new Dictionary<string, List<Itt1TreeChild>>();
@@ -98,7 +101,7 @@ namespace EBSU_API.DAO
         }
         public void RefreshOitm()
         {
-            using SapContext context = new SapContext();
+            using SapContext context = new SapContext(connectionString: _appSettings.ConnectionStrings.EBSU_API);
             Debug.WriteLine("refreshing data");
             Debug.WriteLine("refreshing data oitm");
             OitmList = context.Oitms.ToList();
@@ -107,7 +110,7 @@ namespace EBSU_API.DAO
 
         internal void RefreshOpor()
         {
-            using SapContext context = new SapContext();
+            using SapContext context = new SapContext(connectionString: _appSettings.ConnectionStrings.EBSU_API);
 
             Debug.WriteLine("refreshing data opor");
             var oporList = context.Opors;
@@ -124,8 +127,8 @@ namespace EBSU_API.DAO
                 var currentUom = current.UomEntry;
                 var convertUom = item.UgpEntry;
                 current.UomEntry = item.UgpEntry;
-                current.OpenQty = _ugp1Service.ConvertBaseUomToAltUom(current.OpenQty, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
-                current.Quantity = _ugp1Service.ConvertBaseUomToAltUom(current.Quantity, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
+                current.OpenQty = ConvertBaseUomToAltUom(current.OpenQty, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
+                current.Quantity = ConvertBaseUomToAltUom(current.Quantity, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
 
             }
 
@@ -134,9 +137,17 @@ namespace EBSU_API.DAO
             Debug.WriteLine("DONE refreshing data  por1 struct");
         }
 
+        internal decimal ConvertBaseUomToAltUom(decimal quantity, int ugpEntry, int uomEntry)
+        {
+            using (var scope = Services.CreateScope())
+            {
+                var myScopedService = scope.ServiceProvider.GetRequiredService<IUgp1Service>();
+                return myScopedService.ConvertBaseUomToAltUom(quantity, ugpEntry, uomEntry);
+            }
+        }
         internal void RefreshOprq()
         {
-            using SapContext context = new SapContext();
+            using SapContext context = new SapContext(connectionString: _appSettings.ConnectionStrings.EBSU_API);
             Debug.WriteLine("refreshing data orpq");
             var oprqList = context.Oprqs;
             var prq1List = context.Prq1s.Where(x => x.LineStatus == "O");
@@ -149,8 +160,8 @@ namespace EBSU_API.DAO
                 var currentUom = current.UomEntry;
                 var convertUom = item.UgpEntry;
                 current.UomEntry = item.UgpEntry;
-                current.OpenQty = _ugp1Service.ConvertBaseUomToAltUom(current.OpenQty, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
-                current.Quantity = _ugp1Service.ConvertBaseUomToAltUom(current.Quantity, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
+                current.OpenQty = ConvertBaseUomToAltUom(current.OpenQty, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
+                current.Quantity = ConvertBaseUomToAltUom(current.Quantity, Convert.ToInt32(convertUom), Convert.ToInt32(currentUom));
 
             }
             Debug.WriteLine("DONE refreshing data orpq");
@@ -158,7 +169,7 @@ namespace EBSU_API.DAO
 
         internal void RefreshOrdr()
         {
-            using SapContext context = new SapContext();
+            using SapContext context = new SapContext(connectionString:_appSettings.ConnectionStrings.EBSU_API);
             Debug.WriteLine("refreshing data ordr");
             var rdr1List = context.Rdr1s;
             var ordrList = context.Ordrs;
@@ -179,7 +190,7 @@ namespace EBSU_API.DAO
 
         internal void RefreshBom()
         {
-            using SapContext context = new SapContext();
+            using SapContext context = new SapContext(connectionString: _appSettings.ConnectionStrings.EBSU_API);
 
             var itt1List = context.Itt1s.Where(x => ValidItemCodeList.Contains(x.Code) && ValidItemCodeList.Contains(x.Father)).ToList();
 
@@ -229,7 +240,7 @@ namespace EBSU_API.DAO
         }
         internal void InsertItemWithQtyInBom(string itemCode,Decimal qty, List<Itt1TreeChild> bom)
         {
-            using SapContext context = new SapContext();
+            using SapContext context = new SapContext(connectionString: _appSettings.ConnectionStrings.EBSU_API);
             var itt1Children = context.Itt1s.Where(x => x.Father == itemCode).ToList();
             if (itt1Children.Any())
             {

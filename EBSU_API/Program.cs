@@ -10,13 +10,14 @@ builder.Configuration.AddJsonFile("\\\\web02\\resources.ebsu.ca\\MIC\\sharedsett
     .AddJsonFile($"\\\\web02\\resources.ebsu.ca\\MIC\\sharedsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
 builder.Services.Configure<AppSettings>(builder.Configuration)
     .AddSingleton(sp => sp.GetRequiredService<IOptions<AppSettings>>().Value);
-builder.Services.AddDbContext<SapContext>(options => options.UseSqlServer(builder.Configuration["ConnectionString"]));
-builder.Services.AddDbContext<DWHContext>(options => options.UseSqlServer(builder.Configuration["ConnectionStringDWH"]));
+builder.Services.AddDbContext<SapContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("EBSU_API")));
+builder.Services.AddDbContext<DWHContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("DATA_WAREHOUSE")));
 // Add services to the container.
 ProgramServices.Add(builder);
 
 
 builder.Services.AddControllers();
+builder.Services.AddMvc();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();

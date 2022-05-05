@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using EBSU_API.Services.SapDocServices.DocLinesServices.Interface;
 using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.MDL.StockTransferEntities;
 using EBSUStandardLibrary.Models;
@@ -8,7 +9,7 @@ using SAPbobsCOM;
 
 namespace EBSU_API.Services.SapDocServices.DocLinesServices
 {
-    public class ProductionOrdersLineService
+    public class ProductionOrdersLineService:IProductionOrdersLineService
     {
         private readonly SapContext _context;
         private readonly IWor4Service _wor4Service;
@@ -133,32 +134,33 @@ namespace EBSU_API.Services.SapDocServices.DocLinesServices
 
             return ressourceByStageName;
         }
-        public bool FindLineByItemCode(ProductionOrders po, string itemCode, int stageId)
+        public void FindLineByItemCode(ProductionOrders po, string itemCode, int stageId)
         {
             for (int i = 0; i < po.Lines.Count; i++)
             {
                 po.Lines.SetCurrentLine(i);
                 if (po.Lines.StageID == stageId && po.Lines.ItemNo == itemCode)
                 {
-                    return true;
+                    return;
                 }
 
             }
-            return false;
+            throw new Exception($"Couldn't find item: {itemCode} in doc {po.AbsoluteEntry}");
         }
-        public void GoToResource(ProductionOrders po, string resCode)
+        public bool GoToResource(ProductionOrders po, string resCode)
         {
             for (int i = 0; i < po.Lines.Count; i++)
             {
                 po.Lines.SetCurrentLine(i);
                 if (po.Lines.ItemNo == resCode)
                 {
-                    return;
+                    return true;
                 }
 
             }
 
-            throw new Exception($"Couldn't find resource: {resCode} in doc {po.AbsoluteEntry}");
+            return false;
+            //throw new Exception($"Couldn't find resource: {resCode} in doc {po.AbsoluteEntry}");
         }
         public bool GoToNextResource(ProductionOrders po, string currentResource = "") //return false if no resource found
         {
