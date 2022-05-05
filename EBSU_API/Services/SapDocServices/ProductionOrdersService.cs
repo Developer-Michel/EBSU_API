@@ -89,7 +89,7 @@ namespace EBSU_API.Services.SapDocServices
             Recordset recordset = (Recordset)EBSU.GetBusinessObject(BoObjectTypes.BoRecordset);
             ProductionOrders po = GetDoc(EBSU, updateDoc.DocEntry);
             po.Warehouse = updateDoc.WhsCode;
-            plantCode = owhsService.GetWhsAbrev(updateDoc.WhsCode);
+            plantCode = _owhsService.GetWhsAbrev(updateDoc.WhsCode);
 
 
             //////////////////////////////////////
