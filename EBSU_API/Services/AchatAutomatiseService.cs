@@ -21,6 +21,8 @@ using System.Text;
 using EBSU_API.Services.Interface;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.Data.SqlClient;
+using SqlCommand = System.Data.SqlClient.SqlCommand;
+using SqlDataReader = System.Data.SqlClient.SqlDataReader;
 
 namespace EBSU_API.Services
 {

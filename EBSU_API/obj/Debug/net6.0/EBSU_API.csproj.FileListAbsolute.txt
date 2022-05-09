@@ -177,3 +177,4 @@ D:\Projets\GitEBSU\EBSU_API2\EBSU_API\obj\Debug\net6.0\EBSU_API.csproj.CoreCompi
 D:\Projets\GitEBSU\EBSU_API2\EBSU_API\obj\Debug\net6.0\EBSU_API.MvcApplicationPartsAssemblyInfo.cache
 D:\Projets\GitEBSU\EBSU_API2\EBSU_API\obj\Debug\net6.0\EBSU_API.RazorAssemblyInfo.cache
 D:\Projets\GitEBSU\EBSU_API2\EBSU_API\obj\Debug\net6.0\EBSU_API.RazorAssemblyInfo.cs
+D:\Projets\GitEBSU\EBSU_API2\EBSU_API\obj\Debug\net6.0\EBSU_API.MvcApplicationPartsAssemblyInfo.cs
