@@ -20,15 +20,16 @@ namespace EBSU_API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class ProductionOrdersController : ControllerBase
+    public class ProductionOrdersController : ControllerBase,IDisposable
     {
         private readonly IProductionOrdersService _productionOrdersService;
-        private Company EBSU;
+        private readonly Company EBSU;
+        private readonly CustomCompany connectionCompany;
 
         public ProductionOrdersController(IProductionOrdersService productionOrdersService, ConnectionFactory connectionFactory)
         {
             _productionOrdersService = productionOrdersService;
-            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            connectionCompany = connectionFactory.GetLooseCompany();
             EBSU = connectionCompany.company;
         }
 
@@ -252,5 +253,9 @@ namespace EBSU_API.Controllers
             }
         }
 
+        public void Dispose()
+        {
+            connectionCompany.Dispose();
+        }
     }
 }

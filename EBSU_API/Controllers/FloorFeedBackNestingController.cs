@@ -12,16 +12,17 @@ namespace EBSU_API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class FloorFeedBackNestingController : Controller
+    public class FloorFeedBackNestingController : ControllerBase,IDisposable
     {
         private readonly IFloorFeedBackService _floorFeedBackService;
-        private Company EBSU;
+        private readonly Company EBSU;
         private readonly ConnectionFactory _connectionFactory;
+        private readonly CustomCompany connectionCompany;
         public FloorFeedBackNestingController(IFloorFeedBackService floorFeedBackService, ConnectionFactory connectionFactory)
         {
             _floorFeedBackService = floorFeedBackService;
             _connectionFactory = connectionFactory;
-            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            connectionCompany = connectionFactory.GetLooseCompany();
             EBSU = connectionCompany.company;
         }
 
@@ -151,6 +152,11 @@ namespace EBSU_API.Controllers
                 UserHelper.SaveUserAction(new UserHistory() { AppName = "MIC", Definition = $"DocEntry {docEntry}  Comment: {result.ResponseMessage}", Succeed = result.Succeed });
 
             }
+        }
+
+        public void Dispose()
+        {
+            connectionCompany.Dispose();
         }
     }
 }

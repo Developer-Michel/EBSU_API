@@ -5,6 +5,7 @@ using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.Models.DataWareHouseModels;
 using EBSUStandardLibrary.Utilities;
 using EBSUStandardLibrary.Utilities.Helper;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Mvc;
 using SAPbobsCOM;
 
@@ -12,15 +13,16 @@ namespace EBSU_API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class DocumentController : Controller
+    public class DocumentController : ControllerBase,IDisposable
     {
         private readonly IDocumentService _documentService;
-        private Company EBSU;
+        private readonly Company EBSU;
+        private readonly CustomCompany connectionCompany;
 
-        public DocumentController(IDocumentService documentService, ConnectionFactory connectionFactory)
+        public DocumentController(IDocumentService documentService,ConnectionFactory connectionFactory)
         {
             _documentService = documentService;
-            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            connectionCompany = connectionFactory.GetLooseCompany();
             EBSU = connectionCompany.company;
         }
 
@@ -31,6 +33,8 @@ namespace EBSU_API.Controllers
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
             try
             {
+             
+
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
@@ -343,5 +347,9 @@ namespace EBSU_API.Controllers
 
         //    return Ok(WebHelper.Instance.SerializeObject(DocumentService.Instance.GetReleasedProductionOrders(EBSU, whsCode)));
         //}
+        public void Dispose()
+        {
+            connectionCompany.Dispose();
+        }
     }
 }

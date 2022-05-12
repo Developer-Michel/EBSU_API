@@ -16,11 +16,11 @@ namespace EBSU_API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class HomeController : Controller
+    public class HomeController : ControllerBase
     {
-        private readonly IConfigurationRoot _appSettings;
+        private readonly IConfiguration _appSettings;
 
-        public HomeController(IConfigurationRoot appSettings)
+        public HomeController(IConfiguration appSettings)
         {
             _appSettings = appSettings;
         }

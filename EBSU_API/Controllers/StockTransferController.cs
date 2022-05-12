@@ -13,14 +13,15 @@ namespace EBSU_API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class StockTransferController : Controller
+    public class StockTransferController : ControllerBase,IDisposable
     {
         private readonly IStockTransferService _stockTransferService;
-        private Company EBSU;
+        private readonly Company EBSU;
+        private readonly CustomCompany connectionCompany;
         public StockTransferController(IStockTransferService stockTransferService, ConnectionFactory connectionFactory)
         {
             _stockTransferService = stockTransferService;
-            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            connectionCompany = connectionFactory.GetLooseCompany();
             EBSU = connectionCompany.company;
         }
 
@@ -174,6 +175,11 @@ namespace EBSU_API.Controllers
                 UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
 
             }
+        }
+
+        public void Dispose()
+        {
+            connectionCompany.Dispose();
         }
     }
 }

@@ -1,4 +1,5 @@
-﻿using EBSU_API.Helpers;
+﻿using System.Diagnostics;
+using EBSU_API.Helpers;
 using EBSU_API.Services.Interface;
 using EBSUStandardLibrary.MDL;
 using EBSUStandardLibrary.MDL.DataStructure;
@@ -16,23 +17,22 @@ namespace EBSU_API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class TransAppAndroidController : Controller
+    public class TransAppAndroidController : ControllerBase,IDisposable
     {
         //  ****   All Posts : StockTransferDTO, InventoryGenEntry/Exit   ****
         private readonly ITransferAndroidService _transferAndroidService;
         private readonly IAchatAutomatiseService _achatAutomatiseService;
         private readonly IOuomService _ouomService;
         private Company EBSU;
-        private readonly ConnectionFactory _connectionFactory;
-
+        private readonly CustomCompany connectionCompany;
         public TransAppAndroidController(ITransferAndroidService transferAndroidService, IAchatAutomatiseService achatAutomatiseService, ConnectionFactory connectionFactory, IOuomService ouomService)
         {
             _transferAndroidService = transferAndroidService;
             _achatAutomatiseService = achatAutomatiseService;
-            _connectionFactory = connectionFactory;
             _ouomService = ouomService;
-            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
+            connectionCompany = connectionFactory.GetLooseCompany();
             EBSU = connectionCompany.company;
+            Debug.WriteLine(connectionCompany.userName+ " is used by transapp");
         }
 
         [HttpPost]
@@ -79,7 +79,7 @@ namespace EBSU_API.Controllers
         public IActionResult GetWarehouses()
         {
        
-
+            Debug.WriteLine("using to get whs");
             var settings = new JsonSerializerSettings();
             settings.TypeNameHandling = TypeNameHandling.Objects;
             return Ok(JsonConvert.SerializeObject(_achatAutomatiseService.RetournerListeOWHS_Wharehouses(EBSU).Where(y => Regex.IsMatch(y.WharehouseCode, "[A-Z]")).Select(x => new WhsDTO(x.WharehouseCode, x.WharehouseName)).ToList(), Formatting.Indented, settings));
@@ -320,6 +320,12 @@ namespace EBSU_API.Controllers
         {
             List<ScanEntry> scans = _transferAndroidService.GetScanEntriesForItem(itemCode);
             return Ok(WebHelper.Instance.SerializeObject(scans));
+        }
+        public void Dispose()
+        {
+            // need to alway test if disposing pass else reallocations could occur during Finalize pass
+            // also good practice to test resource was created
+            connectionCompany.Dispose();
         }
     }
 }

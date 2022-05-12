@@ -19,7 +19,6 @@ namespace EBSU_API.Helpers
 {
     public class ConnectionFactory
     {
-        private static ConnectionFactory INSTANCE = null;
         private Dictionary<string, SqlConnection> sqls= null;
         private readonly IConfiguration AppSettings;
         private List<CustomCompany> compagnyUsed = null;
@@ -89,7 +88,7 @@ namespace EBSU_API.Helpers
 
        
 
-        private bool OpenConnection()
+        private void OpenConnection()
         {
             try
             {
@@ -114,14 +113,12 @@ namespace EBSU_API.Helpers
                 }
 
 
-                return true;
             }
             catch (Exception ex)
             {
                 string s = ex.Message;
                 if (compagnyUsed != null && compagnyUsed.Count != 0) s += compagnyUsed[0].getCompany().company.GetLastErrorDescription();
                 Logger.Log(s);
-                return false;
             }
         }
 
@@ -191,6 +188,7 @@ namespace EBSU_API.Helpers
             currentTicket++;
 
             CustomCompany cc = compagnyUsed.First(x => !x.isUsed).getCompany();
+
             stopwatch.Stop();
             var task = new Task(() => AddCompanyUsedData(Convert.ToInt32(stopwatch.ElapsedMilliseconds), cc.userName, methodName));
             task.Start();
@@ -235,6 +233,7 @@ namespace EBSU_API.Helpers
 
         public void Dispose()
         {
+            Debug.WriteLine(userName + " got disposed ");
             isUsed = false;
         }
     }
