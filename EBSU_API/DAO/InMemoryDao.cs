@@ -5,9 +5,8 @@ using System.Diagnostics;
 using System.Timers;
 using EBSU_API.Models;
 using EBSUStandardLibrary.Models.SapModelsStruct;
-using EBSUStandardLibrary.Services.SapDocServices.Interface;
-using EBSUStandardLibrary.Services.SapDocServices.SapDocLinesServices;
 using Timer = System.Timers.Timer;
+using EBSUStandardLibrary.Services.SapReadServices.Item.Interface;
 
 namespace EBSU_API.DAO
 {

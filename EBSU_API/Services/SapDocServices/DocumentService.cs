@@ -9,8 +9,7 @@ using System.Diagnostics;
 using EBSU_API.Services.SapDocServices.DocLinesServices.Interface;
 using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.MDL.SapModel.StockTransfers;
-using EBSUStandardLibrary.Services.SapDocServices.Interface;
-
+using EBSUStandardLibrary.Services.SapReadServices.FactoryStructure.Interface;
 
 namespace EBSU_API.Services
 {

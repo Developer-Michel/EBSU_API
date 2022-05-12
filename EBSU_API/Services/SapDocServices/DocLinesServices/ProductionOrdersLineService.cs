@@ -3,7 +3,8 @@ using EBSU_API.Services.SapDocServices.DocLinesServices.Interface;
 using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.MDL.StockTransferEntities;
 using EBSUStandardLibrary.Models;
-using EBSUStandardLibrary.Services.SapDocServices.Interface;
+using EBSUStandardLibrary.Services.SapReadServices.FactoryStructure.Interface;
+using EBSUStandardLibrary.Services.SapReadServices.ProductionOrders.Interface;
 using EBSUStandardLibrary.Utilities.Converter;
 using SAPbobsCOM;
 

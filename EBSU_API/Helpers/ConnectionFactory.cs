@@ -36,17 +36,17 @@ namespace EBSU_API.Helpers
             sqls = new Dictionary<string, SqlConnection>()
                 {
                     {"Imported_WorkordersDB",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["Imported_WorkordersDB"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["Imported_WorkordersDB"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"SAPDatabase",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["SAPDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["SAPDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"CabDatabase",
-                    new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["CabDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                    new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["CabDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"DeveloppementDB",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["DeveloppementDB"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["DeveloppementDB"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"DataWarehouseDatabase",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["DataWarehouseDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["DataWarehouseDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"TransactionDatabase",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["TransactionDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")}
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["TransactionDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")}
                 };
 
 

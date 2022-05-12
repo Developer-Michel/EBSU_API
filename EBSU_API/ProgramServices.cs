@@ -10,9 +10,12 @@ using EBSU_API.Services.SapDocServices.Interface;
 using EBSU_API.Services.SapDocServices.SapDocLinesServices;
 using EBSUStandardLibrary.Services;
 using EBSUStandardLibrary.Services.Interface;
-using EBSUStandardLibrary.Services.SapDocServices;
-using EBSUStandardLibrary.Services.SapDocServices.Interface;
-using EBSUStandardLibrary.Services.SapDocServices.SapDocLinesServices;
+using EBSUStandardLibrary.Services.SapReadServices.FactoryStructure;
+using EBSUStandardLibrary.Services.SapReadServices.FactoryStructure.Interface;
+using EBSUStandardLibrary.Services.SapReadServices.Item;
+using EBSUStandardLibrary.Services.SapReadServices.Item.Interface;
+using EBSUStandardLibrary.Services.SapReadServices.ProductionOrders;
+using EBSUStandardLibrary.Services.SapReadServices.ProductionOrders.Interface;
 
 namespace EBSU_API
 {
