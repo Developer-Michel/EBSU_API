@@ -21,30 +21,32 @@ namespace EBSU_API.Services.SapDocServices
     public class StockTransferService:IStockTransferService
     {
         private readonly IStockTransferLineService _stockTransferLineService;
-        public StockTransferService(IStockTransferLineService stockTransferLineService)
+        private readonly Company EBSU;
+        public StockTransferService(Services.Interface.ICompanyService companyService, IStockTransferLineService stockTransferLineService)
         {
             _stockTransferLineService = stockTransferLineService;
+            EBSU = companyService.GetCompany();
         }
 
  
 
-        private StockTransfer GetDocTemplate(Company EBSU, BoObjectTypes docType)
+        private StockTransfer GetDocTemplate( BoObjectTypes docType)
         {
             return (StockTransfer)EBSU.GetBusinessObject(docType);
         }
-        public StockTransfer GetDoc(Company EBSU, BoObjectTypes docType, int docEntry)
+        public StockTransfer GetDoc( BoObjectTypes docType, int docEntry)
         {
-            StockTransfer po = GetDocTemplate(EBSU,docType);
+            StockTransfer po = GetDocTemplate(docType);
             po.GetByKey(docEntry);
             return po;
         }
-        public int CreateDoc(Company EBSU, StockTransferModel docDto, BoObjectTypes boObjectType)//valeur par default equivalent a un null si boobject est laisser null lors de lappelle de la methode alors nous allons chercher le string objecttype dans lobject doc
+        public int CreateDoc( StockTransferModel docDto, BoObjectTypes boObjectType)//valeur par default equivalent a un null si boobject est laisser null lors de lappelle de la methode alors nous allons chercher le string objecttype dans lobject doc
         {
-            StockTransfer doc = GetDocTemplate(EBSU,boObjectType);
+            StockTransfer doc = GetDocTemplate(boObjectType);
             SetHeaderOfDoc(doc, docDto);
             _stockTransferLineService.AddLinesToDocument(doc, docDto.Lines);
 
-            return Add(EBSU, doc);
+            return Add(doc);
         }
 
         private void SetHeaderOfDoc(StockTransfer doc, StockTransferModel docDto)
@@ -58,23 +60,23 @@ namespace EBSU_API.Services.SapDocServices
             doc.Comments = docDto.Comments;
         }
         
-        public void PendingApproval(Company EBSU,StockTransferModel docDto)
+        public void PendingApproval(StockTransferModel docDto)
         {
-            var doc = GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
+            var doc = GetDoc( SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
             doc.UserFields.Fields.Item("U_status").Value = 5;
-            Update(EBSU,doc);
+            Update(doc);
         }
         public void ChangeDate(Documents doc, DateTime date)
         {
             doc.DocDate = date;
         }
-        public void Update(Company EBSU, StockTransfer doc)
+        public void Update( StockTransfer doc)
         {
             if (doc.Update() != 0) throw new FailedUpdateSapException("Failed while updating document to sap: " + EBSU.GetLastErrorDescription());
 
         }
 
-        public int Add(Company EBSU, StockTransfer doc)
+        public int Add( StockTransfer doc)
         {
             if (doc.Add() == 0) return int.Parse(EBSU.GetNewObjectKey()); 
             throw new FailedUpdateSapException("Failed while adding document to sap: " + EBSU.GetLastErrorDescription());
@@ -98,9 +100,9 @@ namespace EBSU_API.Services.SapDocServices
             throw new ApplicationException("Couldn't find the specified line at SetLineToSpecificItemCode()");
         }
 
-        public void ChangeDocStatus(Company EBSU,StockTransferModel docDto)
+        public void ChangeDocStatus(StockTransferModel docDto)
         {
-            var doc = GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
+            var doc = GetDoc( SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
             switch (docDto.Status)// O: open, C:close, L:canceled 
             {
                 case 'L':
@@ -108,30 +110,30 @@ namespace EBSU_API.Services.SapDocServices
                     doc.Close();
                     break;
             }
-            Update(EBSU, doc);
+            Update( doc);
         }
 
-        public void UpdateLinesOfDoc(Company EBSU, StockTransferModel docDto)
+        public void UpdateLinesOfDoc( StockTransferModel docDto)
         {
-            var doc = GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
+            var doc = GetDoc(SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
             _stockTransferLineService.UpdateLines(doc, docDto.Lines);
 
 
-            Update(EBSU, doc);
+            Update( doc);
         }
 
-        public void RemoveLinesOfDoc(Company EBSU, StockTransferModel docDto)
+        public void RemoveLinesOfDoc(StockTransferModel docDto)
         {
-            StockTransfer doc = GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
+            StockTransfer doc = GetDoc(SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
             _stockTransferLineService.RemoveLinesOfDocument(doc, docDto.Lines);
-            Update(EBSU, doc);
+            Update(doc);
         }
 
-        public void AddLinesToDoc(Company EBSU, StockTransferModel docDto)
+        public void AddLinesToDoc( StockTransferModel docDto)
         {
-            var doc = GetDoc(EBSU, SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
+            var doc = GetDoc(SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
             _stockTransferLineService.AddLinesToDocument(doc, docDto.Lines);
-            Update(EBSU, doc);
+            Update(doc);
         }
     }
 }

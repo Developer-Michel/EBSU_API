@@ -16,8 +16,9 @@ using EBSUStandardLibrary.MDL.SapModel.DocLineModel;
 using EBSUStandardLibrary.MDL.SapModel.ResourceHierarchy;
 using EBSUStandardLibrary.Models;
 using EBSUStandardLibrary.Models.SapModelsStruct;
+using ICompanyService = EBSU_API.Services.Interface.ICompanyService;
 
-namespace EBSU_API.Controllers
+namespace EBSU_API.Services
 {
     public class FloorFeedBackService:IFloorFeedBackService
     {
@@ -25,20 +26,20 @@ namespace EBSU_API.Controllers
         private readonly IProductionOrdersService _productionOrdersService;
         private readonly IDocumentService _documentService;
         private readonly IInmemoryDao _inMemoryDao;
-
         private readonly AppSettings _appSettings;
-        //private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
-        //private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
-        public FloorFeedBackService(IDocumentService documentService, IInmemoryDao inMemoryDao, IProductionOrdersService productionOrdersService, SapContext context)
+        private readonly Company EBSU; 
+        public FloorFeedBackService(IDocumentService documentService, IInmemoryDao inMemoryDao, IProductionOrdersService productionOrdersService, SapContext context, ICompanyService companyService, AppSettings appSettings)
         {
             _documentService = documentService;
             _inMemoryDao = inMemoryDao;
             _productionOrdersService = productionOrdersService;
             _context = context;
+            _appSettings = appSettings;
+            EBSU = companyService.GetCompany();
         }
 
 
-        public void AddOporReleaseQtyForSaw(Company EBSU,AddProductionQtyDto doc)
+        public void AddOporReleaseQtyForSaw(AddProductionQtyDto doc)
         {
             Documents receiptProd = (Documents)EBSU.GetBusinessObject(BoObjectTypes.oPurchaseDeliveryNotes);
 
@@ -50,21 +51,21 @@ namespace EBSU_API.Controllers
             double totalQty = Convert.ToInt32(_context.Por1s.Where(x => x.DocEntry == opor.DocEntry).Sum(x => x.Quantity));
             double melamineQty = Math.Round((doc.Quantity / totalQty * 100), 3);
             Debug.WriteLine(melamineQty);
-            _productionOrdersService.AddReleaseQty(EBSU, doc);
-            _documentService.AddItemQtyOfDocInReceiptWithLine(_documentService.GetDoc(EBSU, BoObjectTypes.oPurchaseOrders, opor.DocEntry), receiptProd, doc.LineNumOpor,doc.Quantity);
+            _productionOrdersService.AddReleaseQty( doc);
+            _documentService.AddItemQtyOfDocInReceiptWithLine(_documentService.GetDoc( BoObjectTypes.oPurchaseOrders, opor.DocEntry), receiptProd, doc.LineNumOpor,doc.Quantity);
         }
 
-        public int CreateWorkOrderAfterNestingCreation(Company EBSU, GenerateProductionOrdersDto generateDto)
+        public int CreateWorkOrderAfterNestingCreation(GenerateProductionOrdersDto generateDto)
         {
             var docEntry =
-                _productionOrdersService.GenerateWorkOrdersFromNothing(EBSU,new ProductionOrdersModel(){ItemCode = generateDto.ItemCode,
+                _productionOrdersService.GenerateWorkOrdersFromNothing(new ProductionOrdersModel(){ItemCode = generateDto.ItemCode,
                     StartDate = generateDto.Date,
                     EndDate = generateDto.Date,
                     PlannedQty = generateDto.Quantity,
                     ReceiptBin = generateDto.ReceiptBin, WorkOrderRef = generateDto.WorkOrderRef,Father = generateDto.Father});
 
 
-            _productionOrdersService.ChangeRoutingDocumentProductionOrder(EBSU,new UpdateOworDto(){DocEntry = docEntry, WhsCode = generateDto.WhsCode });
+            _productionOrdersService.ChangeRoutingDocument(new UpdateOworDto(){DocEntry = docEntry, WhsCode = generateDto.WhsCode });
             var wor4s = _context.Wor4s.Where(x => x.DocEntry == docEntry).ToList();
             foreach (var wor4 in wor4s)
             {
@@ -74,49 +75,55 @@ namespace EBSU_API.Controllers
             var i = _context.SaveChanges();
             return docEntry;
         }
-        public void CreateSawNesting(Company EBSU,GenerateNestingDTO dto)
+        public void CreateNesting(GenerateNestingDTO dto)
         {
             ProductionOrders po = (ProductionOrders)EBSU.GetBusinessObject(BoObjectTypes.oProductionOrders);
-            int docEntry = _productionOrdersService.GenerateWorkOrdersFromNothing(EBSU, new ProductionOrdersModel(){ItemCode="SCIE",StartDate = dto.Date, EndDate = dto.Date, PlannedQty = dto.QuantityOfMelamine,  ReceiptBin = dto.ReceiptBin });
+            int docEntry = _productionOrdersService.GenerateWorkOrdersFromNothing(new ProductionOrdersModel(){ItemCode="SCIE",StartDate = dto.Date, EndDate = dto.Date, PlannedQty = dto.QuantityOfMelamine,  ReceiptBin = dto.ReceiptBin });
             var resourceTimeConverter = dto.TimeOfResource / dto.QuantityOfMelamine;
-            _productionOrdersService.ChangeRoutingDocumentProductionOrder(EBSU, new UpdateOworDto(){DocEntry = docEntry,WhsCode = dto.WhsCode}, resourceTimeConverter);
+            _productionOrdersService.ChangeRoutingDocument(new UpdateOworDto(){DocEntry = docEntry,WhsCode = dto.WhsCode}, resourceTimeConverter);
             po.GetByKey(docEntry);
-
-            var newOporDocEntry = _documentService.CreateDoc(EBSU,
+            //nesting is a po
+            var newOporDocEntry = _documentService.CreateDoc(
                 new DocumentModel
                 {
                     CardCode = "F0000041",
                     NumAtCard = dto.NumAtCard,
                     DocDate = po.StartDate,
                     DocDueDate = po.DueDate,
+                    Lines = dto.Items,
                     Series = 62,
                     ObjectType = "P"
                 });
+
+            //set melamine item to create the parts
             po.Lines.SetCurrentLine(po.Lines.Count - 1);
             po.Lines.ItemNo = dto.MelamineCode;
+            //reference for the nesting 
             po.UserFields.Fields.Item("U_WorkOrderRef").Value =
                 $"{_context.Opors.First(x => x.DocEntry == newOporDocEntry).DocNum}";
-            _productionOrdersService.Update(EBSU, po);
+            _productionOrdersService.Update( po);
+            //update the default bin with sql no other way
             var wor4 = _context.Wor4s.First(x => x.DocEntry == docEntry);
             wor4.UDfltFromBinCode = dto.FromBinCode;
             _context.Update(wor4);
-                    
-            _productionOrdersService.Update(EBSU, po);
+            //afect the changes made
+            po = _productionOrdersService.GetDoc(docEntry);
+            _productionOrdersService.Update(po);
         }
 
-        public void ReleaseNesting(Company EBSU, int docEntry)
+        public void ReleaseNesting( int docEntry)
         {
             List<int> allSubWorkOrdersDocEntry = _context.Owors.Where(x => x.UFatherWodocEntry == docEntry)
                 .Select(x => x.DocEntry).ToList();
             ProductionOrders po = (ProductionOrders)EBSU.GetBusinessObject(BoObjectTypes.oProductionOrders);
             po.GetByKey(docEntry);
             _productionOrdersService.UpdateStatusOwor(po, "R");
-            _productionOrdersService.Update(EBSU, po);
+            _productionOrdersService.Update(po);
             for (int i = 0; i < allSubWorkOrdersDocEntry.Count; i++)
             {
                 po.GetByKey(allSubWorkOrdersDocEntry[i]);
                 _productionOrdersService.UpdateStatusOwor(po, "R");
-                _productionOrdersService.Update(EBSU, po);
+                _productionOrdersService.Update( po);
             }
         }
 
@@ -320,11 +327,11 @@ namespace EBSU_API.Controllers
             return allDocNotFilter;
         }
 
-        public void CompleteNesting(Company EBSU,int docEntry)
+        public void CompleteNesting(int docEntry)
         {
-            var po = _productionOrdersService.GetDoc(EBSU,docEntry);
+            var po = _productionOrdersService.GetDoc(docEntry);
             _productionOrdersService.UpdateStatusOwor(po,"C");
-            _productionOrdersService.Update(EBSU,po);
+            _productionOrdersService.Update(po);
         }
     }
 }

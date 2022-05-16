@@ -25,13 +25,13 @@ namespace EBSU_API.Services.SapDocServices
         private readonly SapContext _context;
         private readonly IOittService _oittService;
         private readonly IOrcjService _orcjService;
-
+        private readonly Company EBSU;
 
         private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
         private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
 
 
-        public ProductionOrdersService(IDocumentService documentService, SapContext context, IProductionOrdersLineService productionOrdersLineService, IOittService oittService, IObinService obinService, IOwhsService owhsService, IOrcjService orcjService)
+        public ProductionOrdersService(Services.Interface.ICompanyService companyService, IDocumentService documentService, SapContext context, IProductionOrdersLineService productionOrdersLineService, IOittService oittService, IObinService obinService, IOwhsService owhsService, IOrcjService orcjService)
         {
             _documentService = documentService;
             _context = context;
@@ -40,16 +40,17 @@ namespace EBSU_API.Services.SapDocServices
             _obinService = obinService;
             _owhsService = owhsService;
             _orcjService = orcjService;
+            EBSU = companyService.GetCompany();
         }
 
-        public ProductionOrders GetDoc(Company EBSU, int docEntry)
+        public ProductionOrders GetDoc(int docEntry)
         {
             ProductionOrders po = (ProductionOrders)EBSU.GetBusinessObject(BoObjectTypes.oProductionOrders);
             po.GetByKey(docEntry);
             return po;
         }
 
-        public List<ProductionOrder> GetReleasedProductionOrders(Company EBSU, string whsCode = "")
+        public List<ProductionOrder> GetReleasedProductionOrders( string whsCode = "")
         {
             List<ProductionOrder> result = new List<ProductionOrder>();
             Recordset Rset = (Recordset)EBSU.GetBusinessObject(BoObjectTypes.BoRecordset);
@@ -78,7 +79,7 @@ namespace EBSU_API.Services.SapDocServices
             return result;
         }
 
-        public void ChangeRoutingDocumentProductionOrder(Company EBSU, UpdateOworDto updateDoc,
+        public void ChangeRoutingDocument(UpdateOworDto updateDoc,
             double? resourceConversionMult = null)
         {
             Dictionary<int, string> nameByStageId;
@@ -87,7 +88,7 @@ namespace EBSU_API.Services.SapDocServices
             string routingNum;
 
             Recordset recordset = (Recordset)EBSU.GetBusinessObject(BoObjectTypes.BoRecordset);
-            ProductionOrders po = GetDoc(EBSU, updateDoc.DocEntry);
+            ProductionOrders po = GetDoc( updateDoc.DocEntry);
             po.Warehouse = updateDoc.WhsCode;
             plantCode = _owhsService.GetWhsAbrev(updateDoc.WhsCode);
 
@@ -135,8 +136,8 @@ namespace EBSU_API.Services.SapDocServices
 
             po.UpdateAllocation = BoUpdateAllocationEnum.bouaRunCalculation;
             po.RoutingDateCalculation = ResourceAllocationEnum.raEndDateBackwards;
-            SetUpStartDateFowardRoutingDate(EBSU, po, po.StartDate);
-            Update(EBSU, po);
+            SetUpStartDateFowardRoutingDate(po, po.StartDate);
+            Update(po);
 
             _productionOrdersLineService.AffectChangesToStages(routingNum, po);
 
@@ -144,7 +145,7 @@ namespace EBSU_API.Services.SapDocServices
         }
 
         //generate a work order without using a ORDR as a doc father mostly use for nesting right now
-        public int GenerateWorkOrdersFromNothing(Company EBSU, ProductionOrdersModel doc)
+        public int GenerateWorkOrdersFromNothing(ProductionOrdersModel doc)
         {
             ProductionOrders po = (ProductionOrders)EBSU.GetBusinessObject(BoObjectTypes.oProductionOrders);
             po.ItemNo = doc.ItemCode;
@@ -162,16 +163,14 @@ namespace EBSU_API.Services.SapDocServices
             if (doc.Father != null)
                 po.UserFields.Fields.Item("U_fatherWOdocEntry").Value = doc.Father;
             po.UserFields.Fields.Item("U_RoutingNum").Value = _oittService.GetRootingNum(doc.ItemCode);
-            return Add(EBSU, po);
+            return Add(po);
 
 
         }
 
         //generate all workorder for all ORDR line 
-        public void GenerateWorkOrdersFromOrdr(Company EBSU, int docEntry)
+        public void GenerateWorkOrdersFromOrdr( int docEntry)
         {
-            bool result = true;
-            string resultMessage = "";
             List<string> existingItemCodes = new List<string>();
             Recordset recordset = (Recordset)EBSU.GetBusinessObject(BoObjectTypes.BoRecordset);
 
@@ -181,11 +180,8 @@ namespace EBSU_API.Services.SapDocServices
             recordset.DoQuery("Select ItemCode from OWOR where OriginAbs=" + docEntry);
             for (int i = 1; i <= recordset.RecordCount; i++)
             {
-
-                Console.WriteLine(recordset.Fields.Item(0).Value.ToString());
                 existingItemCodes.Add(recordset.Fields.Item(0).Value.ToString());
                 recordset.MoveNext();
-
             }
 
             var poAddedCount = 0;
@@ -215,11 +211,11 @@ namespace EBSU_API.Services.SapDocServices
                 po.RoutingDateCalculation = ResourceAllocationEnum.raEndDateBackwards;
                 po.UserFields.Fields.Item("U_WorkOrderRef").Value = $"{so.DocNum}.{so.Lines.LineNum}-1";
                 po.UserFields.Fields.Item("U_RoutingNum").Value = _oittService.GetRootingNum(so.Lines.ItemCode);
-                var newKey = Add(EBSU, po);
+                var newKey = Add(po);
 
 
                 so.Lines.UserFields.Fields.Item("U_Reference").Value = newKey;
-                _documentService.Update(EBSU, so);
+                _documentService.Update(so);
                 poAddedCount++;
 
 
@@ -230,7 +226,7 @@ namespace EBSU_API.Services.SapDocServices
                 throw new Exception("No workOrderAdded");
         }
 
-        public int Add(Company EBSU, ProductionOrders po)
+        public int Add(ProductionOrders po)
         {
 
             if (po.Add() != 0)
@@ -238,7 +234,7 @@ namespace EBSU_API.Services.SapDocServices
             return int.Parse(EBSU.GetNewObjectKey());
         }
 
-        public void Update(Company EBSU, ProductionOrders po)
+        public void Update( ProductionOrders po)
         {
 
             if (po.Update() != 0)
@@ -250,7 +246,7 @@ namespace EBSU_API.Services.SapDocServices
         {
             po.ProductionOrderStatus = SAPBoObjectConverter.ToBoProductionOrderStatusEnum(status);
         }
-        public List<StageDTO> GetExpectedNewRoutingProductionOrder(Company EBSU, int docEntry, DateTime date, char TypeOfRouting = 'S')
+        public List<StageDTO> GetExpectedNewRoutingProductionOrder(int docEntry, DateTime date, char TypeOfRouting = 'S')
         {
             ProductionOrders productionOrderDoc = (ProductionOrders)EBSU.GetBusinessObject(BoObjectTypes.oProductionOrders);
             productionOrderDoc.GetByKey(docEntry);
@@ -260,13 +256,13 @@ namespace EBSU_API.Services.SapDocServices
                     productionOrderDoc.DueDate = date;
                     productionOrderDoc.UpdateAllocation = BoUpdateAllocationEnum.bouaRunCalculation;
                     productionOrderDoc.RoutingDateCalculation = ResourceAllocationEnum.raEndDateBackwards;
-                    SetUpEndDateBackwardRoutingDate(EBSU, productionOrderDoc, date);
+                    SetUpEndDateBackwardRoutingDate(productionOrderDoc, date);
                     break;
                 case 'S':
                     productionOrderDoc.StartDate = date;
                     productionOrderDoc.UpdateAllocation = BoUpdateAllocationEnum.bouaRunCalculation;
                     productionOrderDoc.RoutingDateCalculation = ResourceAllocationEnum.raStartDateForwards;
-                    SetUpStartDateFowardRoutingDate(EBSU, productionOrderDoc, date);
+                    SetUpStartDateFowardRoutingDate(productionOrderDoc, date);
                     break;
             }
             List<StageDTO> stages = new List<StageDTO>();
@@ -282,7 +278,7 @@ namespace EBSU_API.Services.SapDocServices
             return stages;
         }
 
-        public void AddReleaseQty(Company EBSU, AddProductionQtyDto doc)
+        public void AddReleaseQty( AddProductionQtyDto doc)
         {
             ProductionOrders po = (ProductionOrders)EBSU.GetBusinessObject(BoObjectTypes.oProductionOrders);
             SAPbobsCOM.Documents ReceiptEXit =
@@ -297,7 +293,7 @@ namespace EBSU_API.Services.SapDocServices
                         x => x.ItemCode == doc.ResCode && x.StageId == doc.StageId &&
                              doc.DocEntry == x.DocEntry) //if resource is not started start it
                     ?.URowStatus != "I")
-                UpdateResourceStatus(EBSU,
+                UpdateResourceStatus(
                     new ProductionOrdersLineModel()
                     { DocEntry = doc.DocEntry, ItemCode = doc.ResCode, StageId = doc.StageId, Status = "I" });
             var i = po.Lines.ItemNo;
@@ -306,22 +302,22 @@ namespace EBSU_API.Services.SapDocServices
             {
                 case "R": //resource
                     _productionOrdersLineService.AddReleaseQtyToResourceLinesReceipt(po, ReceiptEXit, doc.Quantity);
-                    _documentService.Add(EBSU, ReceiptEXit);
+                    _documentService.Add(ReceiptEXit);
                     return;
                 case "S": //stage
                     _productionOrdersLineService.AddReleaseQtyToResourceLinesReceipt(po, ReceiptEXit, doc.Quantity);
                     _productionOrdersLineService.BackFlushItemsOfStage(EBSU, po, ReceiptEXit, doc.Quantity);
-                    _documentService.Add(EBSU, ReceiptEXit);
+                    _documentService.Add(ReceiptEXit);
                     return;
                 case "W": //workorder
                     _productionOrdersLineService.AddReleaseQtyToResourceLinesReceipt(po, ReceiptEXit, doc.Quantity);
                     _productionOrdersLineService.BackFlushItemsOfStage(EBSU, po, ReceiptEXit, doc.Quantity);
                     _productionOrdersLineService.FindLineByItemCode(po, doc.ResCode, doc.StageId); //set the doc to the line of the resCode;
-                    AddReleaseQtyToOworLinesReceipt(EBSU, po, ReceiptProd, doc.Quantity);
+                    AddReleaseQtyToOworLinesReceipt(po, ReceiptProd, doc.Quantity);
                     if (po.ProductionOrderOrigin ==
                         BoProductionOrderOriginEnum.bopooSalesOrder) //only for emballage resource type
                     {
-                        _documentService.AddQtyToDeliveryDraftDoc(EBSU,
+                        _documentService.AddQtyToDeliveryDraftDoc(
                             new DocumentModel()
                             {
                                 DocEntry = po.ProductionOrderOriginEntry,
@@ -329,8 +325,8 @@ namespace EBSU_API.Services.SapDocServices
                             });
                     }
 
-                    _documentService.Add(EBSU, ReceiptEXit);
-                    _documentService.Add(EBSU, ReceiptProd);
+                    _documentService.Add(ReceiptEXit);
+                    _documentService.Add(ReceiptProd);
                     return;
 
 
@@ -340,40 +336,40 @@ namespace EBSU_API.Services.SapDocServices
         }
 
 
-        public void UpdateDate(Company EBSU, UpdateOworDto updateDoc)
+        public void UpdateDate( UpdateOworDto updateDoc)
         {
-            ProductionOrders po = GetDoc(EBSU, updateDoc.DocEntry);
+            ProductionOrders po = GetDoc(updateDoc.DocEntry);
             switch (updateDoc.TypeOfRouting)
             {
                 case 'E':
                     po.DueDate = updateDoc.Date;
                     po.UpdateAllocation = BoUpdateAllocationEnum.bouaRunCalculation;
                     po.RoutingDateCalculation = ResourceAllocationEnum.raEndDateBackwards;
-                    SetUpEndDateBackwardRoutingDate(EBSU, po, updateDoc.Date);
+                    SetUpEndDateBackwardRoutingDate(po, updateDoc.Date);
                     break;
                 case 'S':
                     po.StartDate = updateDoc.Date;
                     po.UpdateAllocation = BoUpdateAllocationEnum.bouaRunCalculation;
                     po.RoutingDateCalculation = ResourceAllocationEnum.raStartDateForwards;
-                    SetUpStartDateFowardRoutingDate(EBSU, po, updateDoc.Date);
+                    SetUpStartDateFowardRoutingDate(po, updateDoc.Date);
                     break;
             }
 
-            Update(EBSU, po);
+            Update(po);
 
 
 
             if (po.UserFields.Fields.Item($"U_RoutingNum").Value ==
                 "SCIE") //scie parce que le opor est fictif dans ce cas-ci
             {
-                Documents oporDoc = _documentService.GetDoc(EBSU, BoObjectTypes.oPurchaseOrders,
+                Documents oporDoc = _documentService.GetDoc( BoObjectTypes.oPurchaseOrders,
                     Convert.ToInt32(po.UserFields.Fields.Item("U_WorkOrderRef").Value));
                 _documentService.ChangeDate(oporDoc, updateDoc.Date);
-                _documentService.Update(EBSU, oporDoc);
+                _documentService.Update( oporDoc);
             }
         }
 
-        public void AddReleaseQtyToOworLinesReceipt(Company EBSU, ProductionOrders po, SAPbobsCOM.Documents ReceiptProd,
+        public void AddReleaseQtyToOworLinesReceipt( ProductionOrders po, SAPbobsCOM.Documents ReceiptProd,
             double qty)
         {
             ReceiptProd.Lines.BaseEntry = po.AbsoluteEntry;
@@ -447,7 +443,7 @@ namespace EBSU_API.Services.SapDocServices
         }
 
         public void
-            UpdateResourceStatus(Company EBSU, ProductionOrdersLineModel poLine) //S:Stop, I : started , C:complete
+            UpdateResourceStatus(ProductionOrdersLineModel poLine) //S:Stop, I : started , C:complete
         {
             ProductionOrders po = (ProductionOrders)EBSU.GetBusinessObject(BoObjectTypes.oProductionOrders);
             po.GetByKey(poLine.DocEntry);
@@ -497,7 +493,7 @@ namespace EBSU_API.Services.SapDocServices
                     break;
             }
 
-            Update(EBSU, po);
+            Update( po);
         }
 
 
@@ -507,12 +503,12 @@ namespace EBSU_API.Services.SapDocServices
         /// <param name="EBSU"></param>
         /// <param name="doc"></param>
         /// <returns></returns>
-        public void UpdateResourceDate(Company EBSU, ProductionOrdersLineModel doc)
+        public void UpdateResourceDate( ProductionOrdersLineModel doc)
         {
-            ProductionOrders po = GetDoc(EBSU, doc.DocEntry);
+            ProductionOrders po = GetDoc(doc.DocEntry);
             Dictionary<int, short?> offSetDaysByStageId = new Dictionary<int, short?>();
 
-            SetUpStartDateForWardFromGivenResourceAndDateForDoc(EBSU, po, offSetDaysByStageId, doc.ItemCode,
+            SetUpStartDateForWardFromGivenResourceAndDateForDoc( po, offSetDaysByStageId, doc.ItemCode,
                 doc.StartDate /*,tempPo*/);
             for (int i = 0; i < po.Stages.Count; i++)
             {
@@ -520,10 +516,10 @@ namespace EBSU_API.Services.SapDocServices
                 Debug.WriteLine(po.Stages.StageID + " " + po.Stages.StartDate + " " + po.Stages.EndDate);
             }
 
-            ProductionOrders startPo = GetDoc(EBSU, doc.DocEntry);
+            ProductionOrders startPo = GetDoc( doc.DocEntry);
             startPo.StartDate = po.StartDate;
-            Update(EBSU, startPo);
-            ProductionOrders tempPo = GetDoc(EBSU, po.AbsoluteEntry);
+            Update(startPo);
+            ProductionOrders tempPo = GetDoc( po.AbsoluteEntry);
             tempPo.DueDate = po.DueDate;
             tempPo.RoutingDateCalculation = ResourceAllocationEnum.raStartDateForwards;
             tempPo.UpdateAllocation = BoUpdateAllocationEnum.bouaRunCalculation;
@@ -534,9 +530,9 @@ namespace EBSU_API.Services.SapDocServices
                 tempPo.Stages.EndDate = po.StartDate;
             }
 
-            Update(EBSU, tempPo);
+            Update(tempPo);
 
-            ProductionOrders updatedPo = GetDoc(EBSU, doc.DocEntry);
+            ProductionOrders updatedPo = GetDoc( doc.DocEntry);
             for (int i = 0; i < updatedPo.Stages.Count; i++)
             {
                 updatedPo.Stages.SetCurrentLine(i);
@@ -545,7 +541,7 @@ namespace EBSU_API.Services.SapDocServices
                 updatedPo.Stages.EndDate = po.Stages.EndDate;
             }
 
-            Update(EBSU, updatedPo);
+            Update(updatedPo);
             //if (result.Key)
             //{
             //    foreach (var offSet in offSetDaysByStageId)
@@ -564,7 +560,7 @@ namespace EBSU_API.Services.SapDocServices
         //    Update(EBSU, po, 0);
 
         //}
-        public void SetUpStartDateForWardFromGivenResourceAndDateForDoc(Company EBSU, ProductionOrders po,
+        public void SetUpStartDateForWardFromGivenResourceAndDateForDoc(ProductionOrders po,
             Dictionary<int, short?> offSetDaysByStageId, string resource, DateTime startDate /*, ProductionOrders tempPo*/)
         {
             int currentStage = 0;
@@ -672,7 +668,7 @@ namespace EBSU_API.Services.SapDocServices
 
         }
 
-        public void SetUpStartDateFowardRoutingDate(Company EBSU, ProductionOrders po, DateTime startDate)
+        public void SetUpStartDateFowardRoutingDate( ProductionOrders po, DateTime startDate)
         {
             Dictionary<int, int> OffSetByStageId = new Dictionary<int, int>();
 
@@ -756,7 +752,7 @@ namespace EBSU_API.Services.SapDocServices
 
         }
 
-        public void SetUpEndDateBackwardRoutingDate(Company EBSU, ProductionOrders po, DateTime endDate)
+        public void SetUpEndDateBackwardRoutingDate( ProductionOrders po, DateTime endDate)
         {
             Dictionary<int, int> OffSetByStageId = new Dictionary<int, int>();
 

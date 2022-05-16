@@ -162,10 +162,10 @@ namespace EBSU_API.Services
 
             foreach (var line in inputDTO.Lines)
             {
-                _documentService.AddItemQtyOfDocInReceipt(_documentService.GetDoc(company, BoObjectTypes.oPurchaseOrders, inputDTO.DocEntry), receiptProd, line.Item.ItemCode, line.Quantity, 0);
+                _documentService.AddItemQtyOfDocInReceipt(_documentService.GetDoc(BoObjectTypes.oPurchaseOrders, inputDTO.DocEntry), receiptProd, line.Item.ItemCode, line.Quantity, 0);
             }
 
-            _documentService.Add(company, receiptProd);
+            _documentService.Add(receiptProd);
 
             return false;
         }

@@ -13,16 +13,11 @@ namespace EBSU_API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class StockTransferController : ControllerBase,IDisposable
+    public class StockTransferController : ControllerBase
     {
         private readonly IStockTransferService _stockTransferService;
-        private readonly Company EBSU;
-        private readonly CustomCompany connectionCompany;
-        public StockTransferController(IStockTransferService stockTransferService, ConnectionFactory connectionFactory)
+        public StockTransferController(IStockTransferService stockTransferService)
         {
-            _stockTransferService = stockTransferService;
-            connectionCompany = connectionFactory.GetLooseCompany();
-            EBSU = connectionCompany.company;
         }
 
         [HttpPost]
@@ -35,19 +30,19 @@ namespace EBSU_API.Controllers
             try
             {
                 doc.Comments = "User:" + data.User.UserName;// a changer de place
-                docEntry= _stockTransferService.CreateDoc(EBSU, doc);
+                docEntry= _stockTransferService.CreateDoc(doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(docEntry));
                 return result.ResponseObject;
             }
             catch (Exception e)
             {
                 result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
-                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
             finally
             {
-                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{docEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{docEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
 
             }
         }
@@ -60,19 +55,19 @@ namespace EBSU_API.Controllers
             try
             {
 
-                _stockTransferService.AddLinesToDoc(EBSU, doc);
+                _stockTransferService.AddLinesToDoc(doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
             catch (Exception e)
             {
                 result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
-                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
             finally
             {
-                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
 
             }
         }
@@ -84,19 +79,19 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                _stockTransferService.RemoveLinesOfDoc(EBSU,doc);
+                _stockTransferService.RemoveLinesOfDoc(doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
             catch (Exception e)
             {
                 result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
-                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
             finally
             {
-                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
 
             }
         }
@@ -111,7 +106,7 @@ namespace EBSU_API.Controllers
             
                 
 
-                _stockTransferService.UpdateLinesOfDoc(EBSU, doc);
+                _stockTransferService.UpdateLinesOfDoc(doc);
                 
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
@@ -119,12 +114,12 @@ namespace EBSU_API.Controllers
             catch (Exception e)
             {
                 result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
-                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                Logger.Log(e.Message + $" UserId: {data.User} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
             finally
             {
-                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
 
             }
         }
@@ -136,19 +131,19 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                _stockTransferService.ChangeDocStatus(EBSU,doc);
+                _stockTransferService.ChangeDocStatus(doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
             catch (Exception e)
             {
                 result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
-                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
             finally
             {
-                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
 
             }
         }
@@ -160,26 +155,23 @@ namespace EBSU_API.Controllers
             var doc = data.Object;
             try
             {
-                _stockTransferService.PendingApproval(EBSU,doc);
+                _stockTransferService.PendingApproval(doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }
             catch (Exception e)
             {
                 result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
-                Logger.Log(e.Message + $" UserId: {data.User.UserCode} UserName: {data.User.UserName}");
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
             finally
             {
-                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.UserCode });
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
 
             }
         }
 
-        public void Dispose()
-        {
-            connectionCompany.Dispose();
-        }
+
     }
 }

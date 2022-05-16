@@ -6,10 +6,10 @@ namespace EBSU_API.Services.Interface
 {
     public interface IFloorFeedBackService
     {
-        void AddOporReleaseQtyForSaw(Company EBSU, AddProductionQtyDto doc);
-        int CreateWorkOrderAfterNestingCreation(Company EBSU, GenerateProductionOrdersDto generateDto);
-        void CreateSawNesting(Company EBSU, GenerateNestingDTO dto);
-        void ReleaseNesting(Company EBSU, int docEntry);
+        void AddOporReleaseQtyForSaw(AddProductionQtyDto doc);
+        int CreateWorkOrderAfterNestingCreation(GenerateProductionOrdersDto generateDto);
+        void CreateNesting(GenerateNestingDTO dto);
+        void ReleaseNesting(int docEntry);
         void GetPurchaseOrderRequestMrpData(List<DocByQty> allDocNotFilter, DocLineStruct[] prq1StructList);
         void GetInventoryMrpData(List<DocByQty> allDocNotFilter, List<string> whsCodes);
 
@@ -27,6 +27,6 @@ namespace EBSU_API.Services.Interface
         void GetBomMrpData(List<DocByQty> allDocNotFilter, List<DocLineStruct> sellsOrderLineDemands);
         void GetSellOrderMrpData(List<DocByQty> allDocNotFilter, DocLineStruct[] sellsOrderLineDemands);
         List<DocByQty> GetMrpData(DateTime startDate, DateTime endDate, List<string> whsCodes);
-        void CompleteNesting(Company EBSU, int docEntry);
+        void CompleteNesting(int docEntry);
     }
 }

@@ -27,31 +27,31 @@ namespace EBSU_API.Controllers
     [ApiController]
     public class FloorFeedBackController : Controller
     {
-        private readonly IFloorFeedBackService _floorFeedBackService;
-        private readonly IInmemoryDao _inmemoryDao;
+        //private readonly IFloorFeedBackService _floorFeedBackService;
+        //private readonly IInmemoryDao _inmemoryDao;
 
-        public FloorFeedBackController(IFloorFeedBackService floorFeedBackService, IInmemoryDao inmemoryDao)
-        {
-            _floorFeedBackService = floorFeedBackService;
-            _inmemoryDao = inmemoryDao;
-        }
+        //public FloorFeedBackController(IFloorFeedBackService floorFeedBackService, IInmemoryDao inmemoryDao)
+        //{
+        //    _floorFeedBackService = floorFeedBackService;
+        //    _inmemoryDao = inmemoryDao;
+        //}
 
-        [HttpPost]
-        [Route("GetMrpData")]
-        public  IActionResult GetMrpData([FromBody] MRPDataSpecificationDTO dto)
-        {
-            List<DocByQty> result = _floorFeedBackService.GetMrpData(dto.From,dto.To,dto.WhsCodes);
+        //[HttpPost]
+        //[Route("GetMrpData")]
+        //public  IActionResult GetMrpData([FromBody] MRPDataSpecificationDTO dto)
+        //{
+        //    List<DocByQty> result = _floorFeedBackService.GetMrpData(dto.From,dto.To,dto.WhsCodes);
 
-            return Ok(WebHelper.Instance.SerializeObject(result));
-        }
+        //    return Ok(WebHelper.Instance.SerializeObject(result));
+        //}
 
 
-        [HttpGet]
-        [Route("GetValidItem")]
-        public IActionResult GetValidItem()
-        {
-           return Ok(JsonConvert.SerializeObject(_inmemoryDao.GetOitmList()));
+        //[HttpGet]
+        //[Route("GetValidItem")]
+        //public IActionResult GetValidItem()
+        //{
+        //   return Ok(JsonConvert.SerializeObject(_inmemoryDao.GetOitmList()));
 
-        }
+        //}
     }
 }
