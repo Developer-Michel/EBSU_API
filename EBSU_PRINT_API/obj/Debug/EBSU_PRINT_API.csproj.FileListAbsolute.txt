@@ -158,3 +158,7 @@ D:\Projets\GitEBSU\EBSU_API2\EBSU_PRINT_API\bin\System.Numerics.Vectors.xml
 D:\Projets\GitEBSU\EBSU_API2\EBSU_PRINT_API\bin\System.Runtime.CompilerServices.Unsafe.xml
 D:\Projets\GitEBSU\EBSU_API2\EBSU_PRINT_API\bin\System.Text.Encodings.Web.xml
 D:\Projets\GitEBSU\EBSU_API2\EBSU_PRINT_API\bin\System.Threading.Tasks.Extensions.xml
+D:\Projets\GitEBSU\EBSU_API2\EBSU_PRINT_API\bin\CrystalDecisions.CrystalReports.Engine.dll
+D:\Projets\GitEBSU\EBSU_API2\EBSU_PRINT_API\bin\CrystalDecisions.ReportAppServer.DataSetConversion.dll
+D:\Projets\GitEBSU\EBSU_API2\EBSU_PRINT_API\bin\CrystalDecisions.ReportSource.dll
+D:\Projets\GitEBSU\EBSU_API2\EBSU_PRINT_API\bin\CrystalDecisions.Shared.dll
