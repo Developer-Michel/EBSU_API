@@ -9,16 +9,13 @@ namespace EBSU_API.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
-    public class HistoryController : Controller
+    public class HistoryController : ControllerBase
     {
         private readonly IHistoryService _historyService;
-        private readonly ConnectionFactory _connectionFactory;
 
-        public HistoryController(IHistoryService historyService, ConnectionFactory connectionFactory)
+        public HistoryController(IHistoryService historyService)
         {
             _historyService = historyService;
-            _connectionFactory = connectionFactory;
-            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
         }
 
         [HttpGet]

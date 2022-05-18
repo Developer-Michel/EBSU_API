@@ -9,17 +9,18 @@ namespace EBSU_API.Controllers
     public class AboutController : Controller
     {
         private readonly DWHContext _context;
-
-        public AboutController(DWHContext context)
+        private readonly IConfiguration _appSettings;
+        public AboutController(DWHContext context, IConfiguration appSettings)
         {
             _context = context;
+            _appSettings = appSettings;
         }
 
         [HttpGet]
         [Route("")]
         public IActionResult About()
         {
-            AboutViewModel vm = new AboutViewModel();
+            AboutViewModel vm = new AboutViewModel(_appSettings);
             var proc = Process.GetCurrentProcess();
             var mem = proc.WorkingSet64;
             var cpu = proc.TotalProcessorTime;
@@ -90,22 +91,20 @@ namespace EBSU_API.Controllers
     }
     public class AboutViewModel
     {
-       IConfigurationRoot appSettings { get; set; }
+        private readonly IConfiguration _appSettings;
 
        public string sqlServer;
        public string sapDatabase;
         public string version;
         public string sqlUser;
 
-        public AboutViewModel()
+        public AboutViewModel(IConfiguration appSettings)
         {
-            var configurationBuilder = new ConfigurationBuilder();
-            var path = Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json");
-            configurationBuilder.AddJsonFile(path, false);
-            appSettings = configurationBuilder.Build();
-            sqlServer = appSettings["SQLServer"];
-            sapDatabase= appSettings["SAPDatabase"];
-            sqlUser = appSettings["SQLUser"];
+            _appSettings = appSettings;
+
+            sqlServer = _appSettings["SQLServer"];
+            sapDatabase= _appSettings["SAPDatabase"];
+            sqlUser = _appSettings["SQLUser"];
 
         }
     }

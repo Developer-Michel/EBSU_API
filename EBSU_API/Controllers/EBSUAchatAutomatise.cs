@@ -20,18 +20,15 @@ namespace EBSU_API.Controllers
     {
         private readonly IAchatAutomatiseService _achatAutomatiseService;
         private Company EBSU;
-        private readonly ISAPAchatAutomatiseSerivce _sapAchatAutomatiseSerivce;
         private readonly ConnectionFactory _connectionFactory;
         // GET: api/<EBSUAchatAutomatise>
 
         // GET api/<ItemController>/5
-        public EBSUAchatAutomatise(IAchatAutomatiseService achatAutomatiseService, ISAPAchatAutomatiseSerivce sapAchatAutomatiseSerivce, ConnectionFactory connectionFactory)
+        public EBSUAchatAutomatise(IAchatAutomatiseService achatAutomatiseService, ConnectionFactory connectionFactory)
         {
             _achatAutomatiseService = achatAutomatiseService;
-            _sapAchatAutomatiseSerivce = sapAchatAutomatiseSerivce;
             _connectionFactory = connectionFactory;
-            CustomCompany connectionCompany = connectionFactory.GetLooseCompany();
-            EBSU = connectionCompany.company;
+
         }
 
         [HttpGet]
@@ -54,10 +51,13 @@ namespace EBSU_API.Controllers
         [Route("GetCategory")]
         public ActionResult GetCategories()
         {
+
             try
             {
+                using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+                EBSU = connectionCompany.company;
                 //return Ok(AchatAutomatiseService.Instance.RetournerListeCategorie().Result);
-                return Ok(_sapAchatAutomatiseSerivce.RetournerListeCategorie(EBSU).Result);
+                return Ok(_achatAutomatiseService.RetournerListeCategorie(EBSU).Result);
                 
             }
             catch (Exception ex)
@@ -122,7 +122,8 @@ namespace EBSU_API.Controllers
         [Route("GetWhs")]
         public ActionResult RetournerListeOWHS_Wharehouses()
         {
-
+            using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
             return Ok(_achatAutomatiseService.RetournerListeOWHS_Wharehouses(EBSU));
         }
         //Récemment ajouté pour retourner les  devises.
@@ -130,7 +131,8 @@ namespace EBSU_API.Controllers
         [Route("GetCurrency")]
         public ActionResult RetournerListeOCRN_Devises()
         {
-
+            using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
             return Ok(_achatAutomatiseService.RetournerListeOCRN_Devises(EBSU));
         }
         //Récemment ajouté pour retourner les  langues.
@@ -138,7 +140,8 @@ namespace EBSU_API.Controllers
         [Route("GetLanguages")]
         public ActionResult RetournerListeOLNG_Languages()
         {
-
+            using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
             return Ok(_achatAutomatiseService.RetournerListeOLNG_Languages(EBSU));
         }
         //Récemment ajouté pour retourner les  langues.
@@ -146,8 +149,9 @@ namespace EBSU_API.Controllers
         [Route("GetPaymentTerms")]
         public ActionResult RetournerListeOCTG_PaymentTerms()
         {
-        
 
+            using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
             return Ok(_achatAutomatiseService.RetournerListeOCTG_PaymentTerms(EBSU));
         }
         //Retourner une liste de termes de paiements
@@ -155,8 +159,9 @@ namespace EBSU_API.Controllers
         [Route("GetTransportMethod")]
         public ActionResult RetournerListeOSHP_TransportMethod()
         {
-          
 
+            using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
             return Ok(_achatAutomatiseService.RetournerListeOSHP_TransportMethod(EBSU));
         }
         [HttpGet]
@@ -171,16 +176,18 @@ namespace EBSU_API.Controllers
         [Route("SavePOInformation")]
         public ActionResult SavePOInformation([FromBody] Transaction_PO_Header tph)
         {
-          
 
+            using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
             return Ok(_achatAutomatiseService.InsertPO(EBSU, tph));
         }
         [HttpGet]
         [Route("GetLastReferenceNumber")]
         public ActionResult ReturnReferenceNumberIncrementedToUser()
         {
-            
 
+            using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
             return Ok(_achatAutomatiseService.ReturnReferenceNumberIncrementedToUser(EBSU));
         }
 
@@ -188,16 +195,18 @@ namespace EBSU_API.Controllers
         [Route("ListPurchaseOrder")]
         public ActionResult ListAllPurchaseOrder()
         {
-           
 
+            using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
             return Ok(SAPHelper.SapApiDAO.Instance.ListAllPurchaseOrder(EBSU));
         }
         [HttpGet]
         [Route("PurchaseOrderLinesById")]
         public ActionResult PurchaseOrderLinesById(string purchaseOrderId)
         {
-            
 
+            using CustomCompany connectionCompany = _connectionFactory.GetLooseCompany();
+            EBSU = connectionCompany.company;
             return Ok(SAPHelper.SapApiDAO.Instance.PurchaseOrderLinesById(EBSU, purchaseOrderId));
         }
 

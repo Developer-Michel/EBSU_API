@@ -4,7 +4,7 @@ namespace EBSU_API.Controllers
 {
     [Route("api/[controller]")]
     //[ApiController]
-    public class PackingController : Controller
+    public class PackingController : ControllerBase
     {
         private readonly ILogger<PackingController> _logger;
 

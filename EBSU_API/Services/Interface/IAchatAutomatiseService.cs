@@ -7,6 +7,8 @@ namespace EBSU_API.Services.Interface
 {
     public interface IAchatAutomatiseService
     {
+        bool InsertPoInfo(Company EBSU, Transaction_PO_Header tph);
+        Task<IList<Categorie>> RetournerListeCategorie(Company EBSU);
         void InsertNouveauOngletToSQL(Onglet onglet);
         void InsertNouveauOngletToJSON(string ongletName);
         Task SaveOngletsListAsync(List<Onglet> onglets);

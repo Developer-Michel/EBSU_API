@@ -20,14 +20,13 @@ namespace EBSU_API.Helpers
 {
     public class ConnectionFactory
     {
-        private static ConnectionFactory INSTANCE = null;
         private Dictionary<string, SqlConnection> sqls= null;
-        private readonly IConfigurationRoot AppSettings;
+        private readonly IConfiguration AppSettings;
         private List<CustomCompany> compagnyUsed = null;
 
-        ConnectionFactory(IConfigurationRoot appSettings)
+        public ConnectionFactory(IConfiguration configuration)
         {
-            AppSettings = appSettings;
+            AppSettings = configuration;
 
             OitmVM.DefaultLabel = AppSettings["ResourcesPaths:DefaultLabel"];
             OitmVM.ReadRoot = AppSettings["ResourcesPaths:Read:Root"];
@@ -37,17 +36,17 @@ namespace EBSU_API.Helpers
             sqls = new Dictionary<string, SqlConnection>()
                 {
                     {"Imported_WorkordersDB",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["Imported_WorkordersDB"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["Imported_WorkordersDB"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"SAPDatabase",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["SAPDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["SAPDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"CabDatabase",
-                    new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["CabDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                    new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["CabDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"DeveloppementDB",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["DeveloppementDB"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["DeveloppementDB"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"DataWarehouseDatabase",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["DataWarehouseDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")},
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["DataWarehouseDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")},
                     {"TransactionDatabase",
-                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["TransactionDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; MultipleActiveResultSets=true;")}
+                        new SqlConnection("Server=\"" + AppSettings["SQLServer"] + "\"; Database=\"" + AppSettings["TransactionDatabase"] + "\"; User Id=\"" + AppSettings["SQLUser"] + "\"; Password=\"" + AppSettings["SQLPassword"] + "\"; Trusted_Connection=False; TrustServerCertificate=True; MultipleActiveResultSets=true;")}
                 };
 
 
@@ -90,7 +89,7 @@ namespace EBSU_API.Helpers
 
        
 
-        private bool OpenConnection()
+        private void OpenConnection()
         {
             try
             {
@@ -115,14 +114,12 @@ namespace EBSU_API.Helpers
                 }
 
 
-                return true;
             }
             catch (Exception ex)
             {
                 string s = ex.Message;
                 if (compagnyUsed != null && compagnyUsed.Count != 0) s += compagnyUsed[0].getCompany().company.GetLastErrorDescription();
                 Logger.Log(s);
-                return false;
             }
         }
 
@@ -192,6 +189,7 @@ namespace EBSU_API.Helpers
             currentTicket++;
 
             CustomCompany cc = compagnyUsed.First(x => !x.isUsed).getCompany();
+
             stopwatch.Stop();
             var task = new Task(() => AddCompanyUsedData(Convert.ToInt32(stopwatch.ElapsedMilliseconds), cc.userName, methodName));
             task.Start();
@@ -236,6 +234,7 @@ namespace EBSU_API.Helpers
 
         public void Dispose()
         {
+            Debug.WriteLine(userName + " got disposed ");
             isUsed = false;
         }
     }

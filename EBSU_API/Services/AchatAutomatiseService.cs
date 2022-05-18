@@ -29,16 +29,14 @@ namespace EBSU_API.Services
     //Ce service est utilisé pour l'application EBSUAchatAutomatise
     public class AchatAutomatiseService:IAchatAutomatiseService
     {
-        public AchatAutomatiseService(ISAPAchatAutomatiseSerivce sapAchatAutomatiseSerivce,  IConfigurationRoot appSettings, ConnectionFactory connectionFactory)
+        public AchatAutomatiseService(IConfiguration appSettings, ConnectionFactory connectionFactory)
         {
-            _sapAchatAutomatiseSerivce = sapAchatAutomatiseSerivce;
             _appSettings = appSettings;
             _connectionFactory = connectionFactory;
         }
 
-        private IConfigurationRoot _appSettings;
+        private IConfiguration _appSettings;
         private readonly ConnectionFactory _connectionFactory;
-        private ISAPAchatAutomatiseSerivce _sapAchatAutomatiseSerivce;
         private bool isStarted = false;
 
         //Liste gérer par la SQLDAO
@@ -218,7 +216,7 @@ namespace EBSU_API.Services
         }
         public bool InsertPoHeader(Company EBSU, Transaction_PO_Header tph, string reference)
         {
-            _sapAchatAutomatiseSerivce.InsertPoInfo(EBSU, tph);
+            InsertPoInfo(EBSU, tph);
 
             //using (SqlConnection connection = new SqlConnection(
             //        $"Server={_appSettings["SAPServer"]}; Database={_appSettings["SAPDatabase"]}; " +
@@ -332,55 +330,111 @@ namespace EBSU_API.Services
             return false;
         }
 
+
+
+        public bool InsertPoInfo(Company EBSU, Transaction_PO_Header tph)
+        {
+            if (EBSU.Connected)
+            {
+                Console.WriteLine("Connection Succeed !");
+            }
+            SAPbobsCOM.Documents PuchaseOrder = (Documents)EBSU.GetBusinessObject(BoObjectTypes.oPurchaseOrders);
+
+            //command.Parameters.Add("TrxNum",SqlDbType.Int).Value= tph.TrxNum;
+            PuchaseOrder.CardName = GetCardCodeByCardName(EBSU, tph.Details.FirstOrDefault().CardName);
+            PuchaseOrder.DocDate = tph.DocDate;
+            PuchaseOrder.DocDueDate = tph.DocDueDate;
+            PuchaseOrder.NumAtCard = SetPoReferenceNumberToSendToDatabase(EBSU, tph.Reference);//Besoin d'une méthode pour aller récupérer le numéro de référence
+            PuchaseOrder.DocCurrency = tph.Currency.CurrencyCode;
+
+            PuchaseOrder.TransportationCode = tph.transportMethod.TransportCode;
+
+            if (tph.Series != 0)
+            {
+
+                PuchaseOrder.Series = tph.Series;
+            }
+            else PuchaseOrder.Series = 0;
+            // Pour l'instant le numéro de série restera null
+            if (tph.address == null)
+            {
+                PuchaseOrder.Address = null;
+            }
+            else PuchaseOrder.Address = tph.address.StreetNo + ", " + tph.address.Street + " " + tph.address.City + " " + tph.address.ZipCode + " " + tph.address.Country;
+
+
+            //  PuchaseOrder.GroupNumber = tph.GroupNum;
+
+            int res = PuchaseOrder.Add();
+            //Add the PO Detail
+
+            foreach (Transaction_PO_Detail d in tph.Details)
+            {
+                if (d != null)
+                {
+                    InsertPoDetail(EBSU, d);
+                }
+
+            }
+
+
+            if (res != 0)
+            {
+                //ConnectionFactory.Instance.GetSapCompany().Disconnect();
+                return false;
+
+            }
+
+            return true;
+
+
+        }
+        //Add detail straight to SAP Business One
+
+        public async Task<IList<Categorie>> RetournerListeCategorie(Company EBSU)
+        {
+            List<Categorie> list = new List<Categorie>();
+            int id = 0;
+            try
+            {
+                SAPbobsCOM.Recordset Rset = (Recordset)EBSU.GetBusinessObject(BoObjectTypes.BoRecordset);
+
+                Rset.DoQuery("select ItmsGrpCod, ItmsGrpNam from OITB");
+                Rset.MoveFirst();
+                for (int i = 0; i < Rset.RecordCount; i++)
+                {
+                    list.Add(
+                        new Categorie
+                        {
+                            Id = id++,
+                            GroupeCode = Convert.ToInt16(Rset.Fields.Item("ItmsGrpCod").Value),
+                            GroupeName = Rset.Fields.Item("ItmsGrpNam").Value.ToString(),
+                            OngletId = -1
+                        });
+                    Rset.MoveNext();
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(ex.Message);
+            }
+
+            return list;
+        }
         public bool InsertPoDetail(Company EBSU, Transaction_PO_Detail tpd)
         {
-            _sapAchatAutomatiseSerivce.InsertPoDetail(EBSU, tpd);
 
-            //using (SqlConnection connection = new SqlConnection(
-            //        $"Server={_appSettings["SAPServer"]}; Database={_appSettings["SAPDatabase"]}; " +
-            //        $"User Id={_appSettings["SQLUser"]}; Password={_appSettings["SQLPassword"]}; Trusted_Connection=False;"))
-            //{
-            //    connection.Open();
-            //    SqlCommand command = new SqlCommand(insertPoDetail, connection);
+            SAPbobsCOM.Document_Lines PODetail = (Document_Lines)EBSU.GetBusinessObject(SAPbobsCOM.BoObjectTypes.oPurchaseOrders);
 
-            //    // command.Parameters.AddWithValue("@TrxNum", tpd.TrxNum);
-            //    command.Parameters.AddWithValue("@Sequence", tpd.Sequence);
+            PODetail.ItemCode = tpd.ItemCode;
+            PODetail.Price = tpd.PurchasePrice;
+            PODetail.WarehouseCode = tpd.WhsCode;
+            PODetail.Quantity = tpd.QtyAchat;
+            PODetail.ShipDate = tpd.ShipDate;
+            // PODetail.UnitsOfMeasurment= tpd.UomEntry;
+            PODetail.LineTotal = tpd.LineTotal;
 
-            //    if (tpd.ItemCode == null)
-            //    {
-            //        command.Parameters.AddWithValue("@ItemCode", DBNull.Value);
-            //    }
-            //    else command.Parameters.AddWithValue("@ItemCode", tpd.ItemCode);
-
-            //    command.Parameters.AddWithValue("@UnitPrice", tpd.PurchasePrice);
-
-            //    if (tpd.WhsCode == null)
-            //    {
-            //        command.Parameters.AddWithValue("@Warehouse", DBNull.Value);
-            //    }
-            //    else command.Parameters.AddWithValue("@Warehouse", tpd.WhsCode);
-
-            //    command.Parameters.AddWithValue("@Quantity", tpd.QtyAchat);
-
-            //    command.Parameters.AddWithValue("@ShipDate", tpd.ShipDate);
-
-            //    command.Parameters.AddWithValue("@UomEntry", tpd.UomEntry);
-
-            //    command.Parameters.AddWithValue("@LineTotal", tpd.LineTotal);
-
-            //    if (tpd.Reference == null)
-            //    {
-            //        command.Parameters.AddWithValue("@NumAtCard", DBNull.Value);
-            //    }
-            //    else command.Parameters.AddWithValue("@NumAtCard", tpd.Reference);
-
-            //    //DocNum represents the Transaction Number of Transaction header
-            //    command.Parameters.AddWithValue("@TrxNum", tpd.DocNum);
-
-            //    int numRows = command.ExecuteNonQuery();
-
-            //    if (numRows > 0) return true;
-            //}
+            PODetail.Add();
             return false;
         }
         //Update a transaction.
