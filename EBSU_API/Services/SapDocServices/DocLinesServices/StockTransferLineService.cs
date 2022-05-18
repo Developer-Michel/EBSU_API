@@ -25,26 +25,19 @@ namespace EBSU_API.Services.SapDocServices.DocLinesServices
             stockTransfer.Lines.WarehouseCode = line.WhsCode;
             stockTransfer.Lines.FromWarehouseCode = line.FromWhsCode;
             stockTransfer.Lines.UoMEntry = Convert.ToInt32(line.UomEntry);
-         
             //From Which bin?
-            if (line.FromBinAbsEntry > 0)
-            {
-                stockTransfer.Lines.BinAllocations.BinActionType = SAPbobsCOM.BinActionTypeEnum.batFromWarehouse;
+            stockTransfer.Lines.BinAllocations.BinActionType = SAPbobsCOM.BinActionTypeEnum.batFromWarehouse;
                 stockTransfer.Lines.BinAllocations.BinAbsEntry = line.FromBinAbsEntry;
                 stockTransfer.Lines.BinAllocations.Quantity = line.Quantity;
                 stockTransfer.Lines.BinAllocations.AllowNegativeQuantity = SAPbobsCOM.BoYesNoEnum.tNO;
                 stockTransfer.Lines.BinAllocations.Add();
-            }
-            //To which bin?
-            if (line.ToBinAbsEntry > 0)
-            {
+                //To which bin?
                 stockTransfer.Lines.BinAllocations.BinActionType = SAPbobsCOM.BinActionTypeEnum.batToWarehouse;
                 stockTransfer.Lines.BinAllocations.BinAbsEntry = line.ToBinAbsEntry;
                 stockTransfer.Lines.BinAllocations.Quantity = line.Quantity;
                 string uRef = "UserRef:" + line.UReference;
                 stockTransfer.Lines.UserFields.Fields.Item("U_Reference").Value = uRef.Substring(0, uRef.Length > 75 ? 75 : uRef.Length);
-            }
-            stockTransfer.Lines.Add();
+                stockTransfer.Lines.Add();
 
         }
         public void AddLinesToDocument(StockTransfer doc, List<StockTransferLineModel> docLines)

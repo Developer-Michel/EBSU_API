@@ -54,6 +54,20 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
             doc.Lines.UoMEntry = Convert.ToInt32(line.UomEntry);
             if(line.LineVendor!=null)
                 doc.Lines.LineVendor = line.LineVendor;
+            
+            if(line.Rate!=null)
+                doc.Lines.Rate = Convert.ToDouble(line.Rate);
+            
+            if (line.BinAllocations != null)
+            {
+                for (int i = 0; i < line.BinAllocations.Count; i++)
+                {
+                    doc.Lines.BinAllocations.BinAbsEntry = line.BinAllocations[i].BinAbsEntry;
+                    doc.Lines.BinAllocations.Quantity = line.BinAllocations[i].Quantity;
+                    doc.Lines.BinAllocations.Add();
+                }
+
+            }
 
         }
         public void AddLinesToDocument(Documents doc, List<DocumentLineModel> docLines)

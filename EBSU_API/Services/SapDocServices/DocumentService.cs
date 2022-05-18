@@ -108,6 +108,11 @@ namespace EBSU_API.Services
                 doc.RequriedDate = Convert.ToDateTime(docDto.RequireDate);
             if (docDto.UNumAtCard != null)
                 doc.UserFields.Fields.Item("U_userNumAtCard").Value = docDto.UNumAtCard;
+            if (docDto.UNumAtCard != null)
+                doc.UserFields.Fields.Item("U_userNumAtCard").Value = docDto.UNumAtCard;
+            if (docDto.Reference2 != null)
+                doc.Reference2 = docDto.Reference2;
+            doc.Comments += docDto.Comments;
         }
         public void PendingApproval(DocumentModel docDto)
         {
