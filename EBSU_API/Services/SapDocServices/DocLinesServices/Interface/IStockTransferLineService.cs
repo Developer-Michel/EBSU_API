@@ -9,7 +9,7 @@ namespace EBSU_API.Services.SapDocServices.Interface
         void RemoveLinesOfDocument(StockTransfer doc, List<StockTransferLineModel> lines);
         void UpdateLine(StockTransfer doc, StockTransferLineModel line);
         void UpdateLines(StockTransfer doc, List<StockTransferLineModel> lines);
-        void AddLinesToDocument(StockTransfer doc, List<StockTransferLineModel> docLines);
+        void AddLines(StockTransfer doc, List<StockTransferLineModel> docLines);
         void AddLine(StockTransfer doc, StockTransferLineModel line);
     }
 }

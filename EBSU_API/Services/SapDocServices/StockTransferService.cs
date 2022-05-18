@@ -44,7 +44,7 @@ namespace EBSU_API.Services.SapDocServices
         {
             StockTransfer doc = GetDocTemplate(boObjectType);
             SetHeaderOfDoc(doc, docDto);
-            _stockTransferLineService.AddLinesToDocument(doc, docDto.Lines);
+            _stockTransferLineService.AddLines(doc, docDto.Lines);
 
             return Add(doc);
         }
@@ -132,7 +132,7 @@ namespace EBSU_API.Services.SapDocServices
         public void AddLinesToDoc( StockTransferModel docDto)
         {
             var doc = GetDoc(SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
-            _stockTransferLineService.AddLinesToDocument(doc, docDto.Lines);
+            _stockTransferLineService.AddLines(doc, docDto.Lines);
             Update(doc);
         }
     }

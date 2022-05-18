@@ -40,7 +40,7 @@ namespace EBSU_API.Services.SapDocServices.DocLinesServices
                 stockTransfer.Lines.Add();
 
         }
-        public void AddLinesToDocument(StockTransfer doc, List<StockTransferLineModel> docLines)
+        public void AddLines(StockTransfer doc, List<StockTransferLineModel> docLines)
         {
             doc.Lines.SetCurrentLine(0);
 

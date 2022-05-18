@@ -30,7 +30,7 @@ namespace EBSU_API.Controllers
             int docEntry = -1;
             try
             {
-                doc.Comments = "User:" + data.User.UserName;// a changer de place
+
                 docEntry= _stockTransferService.CreateDoc(doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(docEntry));
                 return result.ResponseObject;
