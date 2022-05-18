@@ -18,6 +18,7 @@ namespace EBSU_API.Controllers
         private readonly IStockTransferService _stockTransferService;
         public StockTransferController(IStockTransferService stockTransferService)
         {
+            _stockTransferService = stockTransferService;
         }
 
         [HttpPost]
@@ -36,7 +37,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -61,7 +62,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -85,7 +86,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -113,7 +114,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -137,7 +138,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -161,7 +162,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }

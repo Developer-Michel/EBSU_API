@@ -1,5 +1,5 @@
-﻿using EBSU_API.Controllers;
-using EBSU_API.DAO;
+﻿
+
 using EBSU_API.Helpers;
 using EBSU_API.Services;
 using EBSU_API.Services.Interface;
@@ -46,15 +46,15 @@ namespace EBSU_API
 
             /////
             builder.Services.AddScoped<IAchatAutomatiseService, AchatAutomatiseService>();
-            builder.Services.AddScoped<IFloorFeedBackService, FloorFeedBackService>();
+            builder.Services.AddScoped<INestingService, NestingService>();
             builder.Services.AddScoped<IHistoryService, HistoryService>();
             builder.Services.AddScoped<ITransferAndroidService, TransferAndroidService>();
 
 
 
             //
+            builder.Services.AddScoped<ICompanyService, CompanyService>();
             builder.Services.AddSingleton<ConnectionFactory>();
-            builder.Services.AddSingleton<IInmemoryDao, InMemoryDao>();
         }
     }
 }

@@ -24,9 +24,9 @@ namespace EBSU_API.Controllers
     public class ProductionOrdersController : ControllerBase
     {
         private readonly IProductionOrdersService _productionOrdersService;
-        private readonly IFloorFeedBackService _floorFeedBackService;
+        private readonly INestingService _floorFeedBackService;
 
-        public ProductionOrdersController(IProductionOrdersService productionOrdersService, IFloorFeedBackService floorFeedBackService)
+        public ProductionOrdersController(IProductionOrdersService productionOrdersService, INestingService floorFeedBackService)
         {
             _productionOrdersService = productionOrdersService;
             _floorFeedBackService = floorFeedBackService;
@@ -50,7 +50,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -85,7 +85,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message+$" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -111,7 +111,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -136,7 +136,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -186,7 +186,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -212,7 +212,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -240,7 +240,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -267,7 +267,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -292,7 +292,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
                 return result.ResponseObject;
             }
@@ -318,7 +318,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 return result.ResponseObject;
             }
             finally
@@ -345,7 +345,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 return result.ResponseObject;
             }
             finally
@@ -371,7 +371,7 @@ namespace EBSU_API.Controllers
             }
             catch (Exception e)
             {
-                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e));
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
                 return result.ResponseObject;
             }
             finally
