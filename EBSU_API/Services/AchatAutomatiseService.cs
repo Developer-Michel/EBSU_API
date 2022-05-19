@@ -20,7 +20,7 @@ using System.Web;
 using System.Text;
 using EBSU_API.Services.Interface;
 using Microsoft.AspNetCore.Connections;
-using Microsoft.Data.SqlClient;
+//using Microsoft.Data.SqlClient;
 using SqlCommand = System.Data.SqlClient.SqlCommand;
 using SqlDataReader = System.Data.SqlClient.SqlDataReader;
 

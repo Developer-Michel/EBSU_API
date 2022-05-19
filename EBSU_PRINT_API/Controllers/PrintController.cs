@@ -13,6 +13,9 @@ using FromBodyAttribute = Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using CrystalDecisions.CrystalReports.Engine;
 using System.Drawing.Printing;
 using System.Security.Principal;
+using EBSUStandardLibrary.MDL.Dto;
+using EBSUStandardLibrary.MDL;
+using System.IO;
 
 namespace EBSU_PRINT_API.Controllers
 {
@@ -34,7 +37,30 @@ namespace EBSU_PRINT_API.Controllers
 
             return Json("Ok");
         }
-        public ActionResult PriPrintPackingntLabel([FromBody] int docEntry, [FromBody] string numatcard, [FromBody] string printer)
+
+        public string PrintBillOfLading([FromBody] Controller controller, [FromBody] LivraisonWithWhLocation livraisonAndWh)
+        {
+            return RenderViewToString(this.ControllerContext, "~/Views/Dock/printBillOfLading.cshtml", livraisonAndWh);
+        }
+
+        private static string RenderViewToString(ControllerContext context, string viewName, object model)
+        {
+            //if (string.IsNullOrEmpty(viewName))
+            //    viewName = context.RouteData.GetRequiredString("action");
+
+            var viewData = new ViewDataDictionary(model);
+
+            using (var sw = new StringWriter())
+            {
+                var viewResult = ViewEngines.Engines.FindPartialView(context, viewName);
+                var viewContext = new ViewContext(context, viewResult.View, viewData, new TempDataDictionary(), sw);
+                viewResult.View.Render(viewContext, sw);
+
+                return sw.GetStringBuilder().ToString();
+            }   
+        }
+
+        public ActionResult PrintPacking([FromBody] int docEntry, [FromBody] string numatcard, [FromBody] string printer)
         {
             ReportDocument doc = GeneratePackingSlip(docEntry);
 
@@ -66,6 +92,22 @@ namespace EBSU_PRINT_API.Controllers
             doc.SetParameterValue("DocKey@", docEntry);
 
             return doc;
+        }
+
+        public struct LivraisonWithWhLocation
+        {
+            public string transRef;
+            public string refcp;
+
+            public string truckNumber;
+            public string seal;
+            public List<StoreDTO> stores;
+            public string appointment;
+
+            public vw_transporteurs transporter;
+
+            public string whAdress;
+            public string whCityAndPostalCode;
         }
     }
 }
