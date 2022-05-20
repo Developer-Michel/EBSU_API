@@ -124,7 +124,6 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
                 if (existingLines.Any(x => x.BaseLine == doc.Lines[i].VisOrder))
                 {
                     var visOrder = existingLines.First(x => x.BaseLine == doc.Lines[i].VisOrder).VisOrder;
-                    Debug.WriteLine(draftDoc.DocEntry);
                     AddQtyToExistingLine(draftDoc, existingLines.First(x => x.BaseLine == doc.Lines[i].VisOrder),doc.Lines[i].Quantity, visOrder);
                     continue;
                 }
