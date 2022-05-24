@@ -1,21 +1,18 @@
 ﻿//using Microsoft.AspNetCore.Mvc;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Web;
 using System.Web.Mvc;
-using System.Web.Http;
 using ActionResult = System.Web.Mvc.ActionResult;
-using RouteAttribute = System.Web.Mvc.RouteAttribute;
-using HttpPostAttribute = System.Web.Mvc.HttpPostAttribute;
 using EBSU_PRINT_API.Services;
 using FromBodyAttribute = Microsoft.AspNetCore.Mvc.FromBodyAttribute;
 using CrystalDecisions.CrystalReports.Engine;
 using System.Drawing.Printing;
 using System.Security.Principal;
-using EBSUStandardLibrary.MDL.Dto;
-using EBSUStandardLibrary.MDL;
 using System.IO;
+using EBSUStandardLibrary.Utilities;
+using EBSU_PRINT_API.Models.Dto;
+using EBSU_PRINT_API.Models;
+using Newtonsoft.Json;
 
 namespace EBSU_PRINT_API.Controllers
 {
@@ -38,9 +35,13 @@ namespace EBSU_PRINT_API.Controllers
             return Json("Ok");
         }
 
-        public string PrintBillOfLading([FromBody] Controller controller, [FromBody] LivraisonWithWhLocation livraisonAndWh)
+        public ActionResult PrintBillOfLading( [FromBody] LivraisonWithWhLocation livraisonAndWh, [FromBody] Controller controller = null)
         {
-            return RenderViewToString(this.ControllerContext, "~/Views/Dock/printBillOfLading.cshtml", livraisonAndWh);
+            try
+            {
+                if(controller!=null) controller = this;
+                return Json(RenderViewToString(controller.ControllerContext, "~/Views/Dock/printBillOfLading.cshtml", livraisonAndWh));
+            }catch (Exception ex) { Logger.Log(ex.Message); return Json(""); }
         }
 
         private static string RenderViewToString(ControllerContext context, string viewName, object model)
@@ -54,11 +55,17 @@ namespace EBSU_PRINT_API.Controllers
             {
                 var viewResult = ViewEngines.Engines.FindPartialView(context, viewName);
                 var viewContext = new ViewContext(context, viewResult.View, viewData, new TempDataDictionary(), sw);
-                viewResult.View.Render(viewContext, sw);
+                viewResult.View.Render(viewContext, sw);    
 
                 return sw.GetStringBuilder().ToString();
             }   
         }
+
+
+
+
+
+
 
         public ActionResult PrintPacking([FromBody] int docEntry, [FromBody] string numatcard, [FromBody] string printer)
         {
@@ -96,18 +103,29 @@ namespace EBSU_PRINT_API.Controllers
 
         public struct LivraisonWithWhLocation
         {
-            public string transRef;
-            public string refcp;
+            public string transRef { get; set; }
+            public string refcp { get; set; }
 
-            public string truckNumber;
-            public string seal;
-            public List<StoreDTO> stores;
-            public string appointment;
+            public string truckNumber { get; set; }
+            public string seal { get; set; }
+            public List<StoreDTO> stores { get; set; }
+            public string appointment { get; set; }
 
-            public vw_transporteurs transporter;
+            public vw_transporteurs transporter { get; set; }
 
-            public string whAdress;
-            public string whCityAndPostalCode;
+            public string whAdress { get; set; }
+            public string whCityAndPostalCode { get; set; }
+        }
+
+        public static T DeserializeJson<T>(string json)
+        {
+            JsonSerializer serializer = new JsonSerializer();
+
+            using (StringReader stringReader = new StringReader(json))
+            using (JsonReader jsonReader = new JsonTextReader(stringReader))
+            {
+                return serializer.Deserialize<T>(jsonReader);
+            }
         }
     }
 }
