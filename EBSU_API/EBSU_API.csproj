@@ -8,8 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="\\web02.ebsu.ca\resources.ebsu.ca\MIC\sharedsettings.Development.json" Link="sharedsettings.Development.json" />
-    <Content Include="\\web02.ebsu.ca\resources.ebsu.ca\MIC\sharedsettings.json" Link="sharedsettings.json" />
+    <Content Include="\\web02\resources.ebsu.ca\MIC\sharedsettings.Development.json" Link="sharedsettings.Development.json" />
+    <Content Include="\\web02\resources.ebsu.ca\MIC\sharedsettings.json" Link="sharedsettings.json" />
   </ItemGroup>
 
   <ItemGroup>
