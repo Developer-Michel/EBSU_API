@@ -19,6 +19,7 @@ namespace EBSU_API.Services.SapDocServices.DocLinesServices
         public void AddPackagesToDocFromOriginDoc(Documents doc, Documents orignalDocuments)
         {
             int packageNum = 0;
+            bool isLowes = orignalDocuments.CardCode == "C0000551";
             for (int i = 0; i < orignalDocuments.Lines.Count; i++)
             {
               
@@ -36,8 +37,8 @@ namespace EBSU_API.Services.SapDocServices.DocLinesServices
                     packageNum++;
                     doc.Packages.Number = packageNum;
                     doc.Packages.Type = "Pallet";
-                    doc.Packages.UserFields.Fields.Item("U_ALL_Code").Value =
-                        GeneratorHelper.GenerateUniqueRandomTenCharLongString();
+                    if(isLowes)
+                        doc.Packages.UserFields.Fields.Item("U_ALL_Code").Value = GeneratorHelper.GenerateSSCCLowes();
 
 
                     doc.Packages.Items.ItemCode = orignalDocuments.Lines.ItemCode;
