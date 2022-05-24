@@ -22,15 +22,19 @@ namespace EBSU_API.Services
         private readonly IOwhsService _owhsService;
         private readonly Company EBSU;
         private readonly IStockTransferService _stockTransferService;
+        private readonly SapContext _context;
+
+
         //private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
         //private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
-        public DocumentService(Services.Interface.ICompanyService companyService, SapContext sapContext, IDocumentLineService documentLineService, IStockTransferService stockTransferService, IPackageService packageService, IOwhsService owhsService)
+        public DocumentService(Interface.ICompanyService companyService, SapContext sapContext, IDocumentLineService documentLineService, IStockTransferService stockTransferService, IPackageService packageService, IOwhsService owhsService, SapContext context)
         {
             _sapContext = sapContext;
             _documentLineService = documentLineService;
             _stockTransferService = stockTransferService;
             _packageService = packageService;
             _owhsService = owhsService;
+            _context = context;
             EBSU = companyService.GetCompany();
         }
 
@@ -57,6 +61,11 @@ namespace EBSU_API.Services
             return Add(doc);
 
         }
+        /// <summary>
+        /// seulement pour les sells order faire un CreateDraftDocForPurchaseDeliveryNote pour un opor
+        /// </summary>
+        /// <param name="doc"></param>
+        /// <returns></returns>
         public int CreateDraftDocForDeliveryNote(DocumentModel doc) //Pas fini
         {
             Documents draftDoc; //odrf
@@ -70,12 +79,11 @@ namespace EBSU_API.Services
                     DocDueDate = originalDoc.DocDueDate,
                     DocDate = originalDoc.DocDate,
                     CardName = originalDoc.CardName,
-                    DocEntry = originalDoc.DocEntry,
                     RequireDate = originalDoc.RequriedDate
                 });
 
             draftDoc.DocObjectCode = SAPBoObjectConverter.ToDeliveryNoteBoObjectTypes(originalDoc.DocObjectCode);
-            //DocLineService.Instance.AddQtyToAllDocGoodReceiptLine(originalDoc,draftDoc,context.Rdr1.Where(x=>x.DocEntry==doc.DocEntry).Select(x=> new DocumentLineModel(){VisOrder = Convert.ToInt32(x.VisOrder),Quantity = Convert.ToDouble(x.Quantity)}).ToList());
+            //_documentLineService.AddQtyToAllDocGoodReceiptLine(originalDoc,draftDoc,_context.Rdr1s.Where(x=>x.DocEntry==doc.DocEntry).Select(x=> new DocumentLineModel(){VisOrder = Convert.ToInt32(x.VisOrder),Quantity = 0}).ToList());
             if (draftDoc.DocObjectCode == BoObjectTypes.oDeliveryNotes)
             {
                 _packageService.AddPackagesToDocFromOriginDoc(draftDoc, originalDoc);
@@ -108,6 +116,11 @@ namespace EBSU_API.Services
                 doc.RequriedDate = Convert.ToDateTime(docDto.RequireDate);
             if (docDto.UNumAtCard != null)
                 doc.UserFields.Fields.Item("U_userNumAtCard").Value = docDto.UNumAtCard;
+            if (docDto.UNumAtCard != null)
+                doc.UserFields.Fields.Item("U_userNumAtCard").Value = docDto.UNumAtCard;
+            if (docDto.Reference2 != null)
+                doc.Reference2 = docDto.Reference2;
+            doc.Comments += docDto.Comments;
         }
         public void PendingApproval(DocumentModel docDto)
         {

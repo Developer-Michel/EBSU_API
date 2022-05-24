@@ -117,7 +117,7 @@ namespace EBSU_API.Controllers
 
         }
         [HttpPut]
-        [Route("UpdateDocLine")]
+        [Route("UpdateDocLines")]
         public IActionResult UpdateDocLines([FromBody] UniversalDto<DocumentModel> data)
         {
             var doc = data.Object;
