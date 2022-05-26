@@ -33,13 +33,13 @@ namespace EBSU_PRINT_API.Models.Dto
 			this.products = products;
 		}
 
-		public short Morceaux
-		{
-			get
-			{
-				return (short)products.Length;
-			}
-		}
+		//public short Morceaux
+		//{
+		//	get
+		//	{
+		//		return (short)products.Length;
+		//	}
+		//}
 
 		public string GetProductsIDString()
 		{

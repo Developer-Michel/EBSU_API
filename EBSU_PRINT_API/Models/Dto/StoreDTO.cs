@@ -31,8 +31,8 @@ namespace EBSU_PRINT_API.Models.Dto
 
         public StoreDTO()
         {
-            packagings = new List<PackagingDTO>();
-            truckPosition = TruckPosition.none;
+            //packagings = new List<PackagingDTO>();
+            //truckPosition = TruckPosition.none;
         }
 
         //Retourne un dictionnaire pour chaque type de paquet, leur poids et leur quantité

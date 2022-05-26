@@ -1,6 +1,6 @@
 ﻿@using EBSU_PRINT_API.Models.Dto
 
-@model EBSU_PRINT_API.Controllers.PrintController.LivraisonWithWhLocation
+@Model EBSU_PRINT_API.Controllers.LivraisonWithWhLocation
 
 
 
@@ -2381,7 +2381,7 @@
     <!----------------------------->
 
 
-    @for (int i = 0; i < Model.stores.Count(); i++)
+    @for (int i = 0; i < Model.stores.Count; i++)
     {
         <div class="BOLpage" align="center" x:publishsource="Excel">
 

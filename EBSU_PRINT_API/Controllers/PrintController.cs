@@ -9,6 +9,7 @@ using CrystalDecisions.CrystalReports.Engine;
 using System.Drawing.Printing;
 using System.Security.Principal;
 using System.IO;
+using System.Net.Http;
 using EBSUStandardLibrary.Utilities;
 using EBSU_PRINT_API.Models.Dto;
 using EBSU_PRINT_API.Models;
@@ -26,6 +27,11 @@ namespace EBSU_PRINT_API.Controllers
         public static string SqlUser = "sa";
         public static string SqlPwd = "zsw21qa!";
 
+        public PrintController()
+        {
+
+        }
+
         //[HttpPost]
         //[Route("/PrintLabel")]
         public ActionResult PrintLabel([FromBody] string FileName, [FromBody] string PrinterName)
@@ -35,13 +41,19 @@ namespace EBSU_PRINT_API.Controllers
             return Json("Ok");
         }
 
-        public ActionResult PrintBillOfLading( [FromBody] LivraisonWithWhLocation livraisonAndWh, [FromBody] Controller controller = null)
+        public ActionResult PrintBillOfLading( LivraisonWithWhLocation livraisonAndWh, [FromBody] Controller controller)
         {
+            //return Json("test", JsonRequestBehavior.AllowGet);
             try
             {
-                if(controller!=null) controller = this;
-                return Json(RenderViewToString(controller.ControllerContext, "~/Views/Dock/printBillOfLading.cshtml", livraisonAndWh));
-            }catch (Exception ex) { Logger.Log(ex.Message); return Json(""); }
+                if (controller == null) controller = this;
+                var result = RenderViewToString(controller.ControllerContext, "~/Views/Dock/printBillOfLading.cshtml", livraisonAndWh);
+                return Json(result);
+            }
+            catch (Exception ex)
+            {
+                Logger.Log(ex.Message); return Json(ex.Message);
+            }
         }
 
         private static string RenderViewToString(ControllerContext context, string viewName, object model)
@@ -101,21 +113,7 @@ namespace EBSU_PRINT_API.Controllers
             return doc;
         }
 
-        public struct LivraisonWithWhLocation
-        {
-            public string transRef { get; set; }
-            public string refcp { get; set; }
-
-            public string truckNumber { get; set; }
-            public string seal { get; set; }
-            public List<StoreDTO> stores { get; set; }
-            public string appointment { get; set; }
-
-            public vw_transporteurs transporter { get; set; }
-
-            public string whAdress { get; set; }
-            public string whCityAndPostalCode { get; set; }
-        }
+        
 
         public static T DeserializeJson<T>(string json)
         {
@@ -127,5 +125,38 @@ namespace EBSU_PRINT_API.Controllers
                 return serializer.Deserialize<T>(jsonReader);
             }
         }
+
+        
     }
+
+    public class LivraisonWithWhLocation
+    {
+        public string transRef { get; set; }
+        public string refcp { get; set; }
+
+        public string truckNumber { get; set; }
+        public string seal { get; set; }
+        public List<StoreDTO> stores { get; set; }
+        public string appointment { get; set; }
+
+        public vw_transporteurs transporter { get; set; }
+
+        public string whAdress { get; set; }
+        public string whCityAndPostalCode { get; set; }
+        public LivraisonWithWhLocation(string transRef, string refcp, string truckNumber, string seal, List<StoreDTO> stores, string appointment, vw_transporteurs transporter, string whAdress, string whCityAndPostalCode)
+        {
+            this.transRef = transRef;
+            this.refcp = refcp;
+            this.truckNumber = truckNumber;
+            this.seal = seal;
+            this.stores = stores;
+            this.appointment = appointment;
+            this.transporter = transporter;
+            this.whAdress = whAdress;
+            this.whCityAndPostalCode = whCityAndPostalCode;
+        }
+        [JsonConstructor]
+        public LivraisonWithWhLocation() { }
+    }
+
 }

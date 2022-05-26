@@ -2,8 +2,9 @@
 {
     public class Pair<T>
     {
-        public T item1;
-        public T item2;
+        public T item1 { get; set; }
+        public T item2 { get; set; }
+        public Pair(){}
         public Pair(T item1, T item2)
         {
             this.item1 = item1;
