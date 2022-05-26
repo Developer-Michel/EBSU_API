@@ -20,6 +20,7 @@ namespace EBSU_API.Services
         private readonly IDocumentLineService _documentLineService;
         private readonly IPackageService _packageService;
         private readonly IOwhsService _owhsService;
+        private readonly IObinService _obinService;
         private readonly Company EBSU;
         private readonly IStockTransferService _stockTransferService;
         private readonly SapContext _context;
@@ -27,7 +28,7 @@ namespace EBSU_API.Services
 
         //private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
         //private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
-        public DocumentService(Interface.ICompanyService companyService, SapContext sapContext, IDocumentLineService documentLineService, IStockTransferService stockTransferService, IPackageService packageService, IOwhsService owhsService, SapContext context)
+        public DocumentService(Interface.ICompanyService companyService, SapContext sapContext, IDocumentLineService documentLineService, IStockTransferService stockTransferService, IPackageService packageService, IOwhsService owhsService, SapContext context, IObinService obinService)
         {
             _sapContext = sapContext;
             _documentLineService = documentLineService;
@@ -36,6 +37,7 @@ namespace EBSU_API.Services
             _owhsService = owhsService;
             _context = context;
             EBSU = companyService.GetCompany();
+            _obinService = obinService;
         }
 
 
@@ -83,11 +85,11 @@ namespace EBSU_API.Services
                 });
 
             draftDoc.DocObjectCode = SAPBoObjectConverter.ToDeliveryNoteBoObjectTypes(originalDoc.DocObjectCode);
-            //_documentLineService.AddQtyToAllDocGoodReceiptLine(originalDoc,draftDoc,_context.Rdr1s.Where(x=>x.DocEntry==doc.DocEntry).Select(x=> new DocumentLineModel(){VisOrder = Convert.ToInt32(x.VisOrder),Quantity = 0}).ToList());
-            if (draftDoc.DocObjectCode == BoObjectTypes.oDeliveryNotes)
-            {
-                _packageService.AddPackagesToDocFromOriginDoc(draftDoc, originalDoc);
-            }
+            _documentLineService.AddQtyToAllDocGoodReceiptLine(originalDoc,draftDoc,_context.Rdr1s.Where(x=>x.DocEntry==doc.DocEntry).Select(x=> new DocumentLineModel(){VisOrder = Convert.ToInt32(x.VisOrder),Quantity = 0}).ToList());
+            //if (draftDoc.DocObjectCode == BoObjectTypes.oDeliveryNotes)
+            //{
+            //    _packageService.AddPackagesToDocFromOriginDoc(draftDoc, originalDoc);
+            //}
 
             var newDocKey = Add( draftDoc);
 
@@ -135,7 +137,7 @@ namespace EBSU_API.Services
             receiptNote.CardCode = doc.CardCode;
             receiptNote.CardName = doc.CardName;
             doc.Lines.SetCurrentLine(lineNum);
-            _documentLineService.AddQtyToDocGoodReceiptLine(doc, receiptNote, quantity);
+            _documentLineService.AddQtyToDocGoodReceiptLine(doc, receiptNote,new DocumentLineModel() { Quantity= quantity });
         }
         //can add  reception line without the linenum known (search by itemCode)
         public void AddItemQtyOfDocInReceipt(Documents doc, Documents receiptNote, string itemCode, double qty, int userId)
@@ -143,7 +145,7 @@ namespace EBSU_API.Services
             receiptNote.CardCode = doc.CardCode;
             receiptNote.CardName = doc.CardName;
             SetLineToSpecificItemCode(doc, itemCode);
-            _documentLineService.AddQtyToDocGoodReceiptLine(doc, receiptNote, qty);
+            _documentLineService.AddQtyToDocGoodReceiptLine(doc, receiptNote, new DocumentLineModel() { Quantity = qty });
         }
         public void ChangeDate(Documents doc, DateTime date)
         {
@@ -277,9 +279,25 @@ namespace EBSU_API.Services
             Documents draftDoc;
             var type = SAPBoObjectConverter.ToIntValueFromBoObjectType(orignalDocuments.DocObjectCode);
             var existLines = _sapContext.Drf1s.Where(x => x.DocEntry == (int)draftDocEntry).ToList();
-            var existingLinesDto = existLines.Select(x => new DocumentLineModel() { DocEntry = x.DocEntry, UomEntry = Convert.ToInt32(x.UomEntry), Quantity = Convert.ToDouble(x.Quantity), BaseLine = Convert.ToInt32(x.BaseLine), VisOrder = Convert.ToInt32(x.VisOrder) }).ToList();
+           
             draftDoc = GetDoc(BoObjectTypes.oDrafts, (int)draftDocEntry);
+            var existingLinesDto = existLines.Select(x => new DocumentLineModel() { DocEntry = x.DocEntry, UomEntry = Convert.ToInt32(x.UomEntry), Quantity = Convert.ToDouble(x.Quantity), BaseLine = Convert.ToInt32(x.BaseLine), VisOrder = Convert.ToInt32(x.VisOrder) }).ToList();
+            foreach(var line in existingLinesDto)
+            {
+                draftDoc.Lines.SetCurrentLine(line.VisOrder);
+                line.BinAllocations = new List<BinAllocation>();
+                line.BinAllocations.Add(new BinAllocation { BinAbsEntry = draftDoc.Lines.BinAllocations.BinAbsEntry, Quantity=draftDoc.Lines.Quantity});
+            }
+            if(orignalDocuments.DocObjectCode == BoObjectTypes.oOrders)
+            {
+                foreach (var line in doc.Lines)
+                {
+                    line.BinAllocations = new List<BinAllocation>();
+                    line.BinAllocations.Add(new BinAllocation { BinAbsEntry = _obinService.GetFinishGoodBinEntry(orignalDocuments.Lines.WarehouseCode), Quantity = line.Quantity });
+                }
+            }
             _documentLineService.AddOrUpdateLinesForGoodReceiptType(doc, orignalDocuments, draftDoc, existingLinesDto);
+            _packageService.AddPackagesToDraft(orignalDocuments, draftDoc, doc);
             Update( draftDoc);
         }
 

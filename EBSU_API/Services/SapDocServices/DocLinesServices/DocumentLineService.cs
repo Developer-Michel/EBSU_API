@@ -16,7 +16,7 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
 
 
 
-        public void AddQtyToDocGoodReceiptLine(Documents doc, Documents goodReceipt, double qty)
+        public void AddQtyToDocGoodReceiptLine(Documents doc, Documents goodReceipt, DocumentLineModel line)
         {
             goodReceipt.Lines.SetCurrentLine(0);
             if (!string.IsNullOrEmpty(goodReceipt.Lines.ItemCode))
@@ -25,11 +25,22 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
                 goodReceipt.Lines.Add();
             }
             goodReceipt.Lines.ItemCode = doc.Lines.ItemCode;
-            goodReceipt.Lines.Quantity = qty;
+            goodReceipt.Lines.Quantity = line.Quantity;
             goodReceipt.Lines.BaseType = int.Parse(doc.DocObjectCodeEx);
             goodReceipt.Lines.BaseEntry = doc.DocEntry;
             goodReceipt.Lines.TransactionType = SAPbobsCOM.BoTransactionTypeEnum.botrntComplete;
             goodReceipt.Lines.BaseLine = doc.Lines.LineNum;
+            if (line.BinAllocations != null)
+            {
+                for (int i = 0; i < line.BinAllocations.Count; i++)
+                {
+                    doc.Lines.BinAllocations.SetCurrentLine(i);
+                    doc.Lines.BinAllocations.Quantity = line.BinAllocations[i].Quantity;
+                    doc.Lines.BinAllocations.BinAbsEntry = line.BinAllocations[i].BinAbsEntry;
+                }
+
+            }
+
 
         }
 
@@ -39,7 +50,7 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
             foreach (var line in lines)
             {
                 doc.Lines.SetCurrentLine(line.VisOrder);
-                AddQtyToDocGoodReceiptLine(doc, goodReceipt, line.Quantity);
+                AddQtyToDocGoodReceiptLine(doc, goodReceipt, line);
             }
         }
         public void AddLine(Documents doc, DocumentLineModel line)
@@ -95,6 +106,17 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
             doc.Lines.Quantity = line.Quantity;
             if(line.UomEntry != doc.Lines.UoMEntry&&line.UomEntry!=null)
                 doc.Lines.UoMEntry =Convert.ToInt32(line.UomEntry);
+            if (line.BinAllocations != null)
+            {
+                for(int i = 0; i < line.BinAllocations.Count; i++)
+                {
+                    doc.Lines.BinAllocations.SetCurrentLine(i);
+                    doc.Lines.BinAllocations.Quantity = line.BinAllocations[i].Quantity;
+                    doc.Lines.BinAllocations.BinAbsEntry = line.BinAllocations[i].BinAbsEntry;
+                }
+
+            }
+                
         }
 
         public void RemoveLinesOfDocument(Documents doc, List<DocumentLineModel> lines)
@@ -114,9 +136,11 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
 
         public void AddQtyToExistingLine(Documents doc, DocumentLineModel docLine, double qty, int visOrder)
         {
-           doc.Lines.SetCurrentLine(visOrder);
-           docLine.Quantity += qty;
-           UpdateLine(doc,docLine);
+            doc.Lines.SetCurrentLine(visOrder);
+            docLine.Quantity += qty;
+            if(docLine.BinAllocations!=null)
+                docLine.BinAllocations[0].Quantity += qty;
+            UpdateLine(doc, docLine);
         }
         public void AddOrUpdateLinesForGoodReceiptType(DocumentModel doc,Documents originalDoc, Documents draftDoc, List<DocumentLineModel> existingLines)
         {
@@ -129,7 +153,7 @@ namespace EBSU_API.Services.SapDocServices.SapDocLinesServices
                     continue;
                 }
                 originalDoc.Lines.SetCurrentLine(doc.Lines[i].VisOrder);
-                AddQtyToDocGoodReceiptLine(originalDoc, draftDoc, doc.Lines[i].Quantity);
+                AddQtyToDocGoodReceiptLine(originalDoc, draftDoc, doc.Lines[i]);
 
             }
 

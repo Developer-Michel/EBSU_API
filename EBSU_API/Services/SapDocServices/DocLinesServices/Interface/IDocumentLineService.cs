@@ -5,7 +5,7 @@ namespace EBSU_API.Services.SapDocServices.Interface
 {
     public interface IDocumentLineService
     {
-        void AddQtyToDocGoodReceiptLine(Documents doc, Documents goodReceipt, double qty);
+        void AddQtyToDocGoodReceiptLine(Documents doc, Documents goodReceipt, DocumentLineModel line);
         void AddQtyToAllDocGoodReceiptLine(Documents doc, Documents goodReceipt, List<DocumentLineModel> lines);
         void AddLine(Documents doc, DocumentLineModel line);
         void AddLinesToDocument(Documents doc, List<DocumentLineModel> docLines);

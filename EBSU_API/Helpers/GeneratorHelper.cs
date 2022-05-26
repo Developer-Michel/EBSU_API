@@ -14,12 +14,12 @@ namespace EBSU_API.Helpers
             return new string(Enumerable.Repeat(chars, 10)
                 .Select(s => s[random.Next(s.Length)]).ToArray());
         }
-        public static string GenerateSSCCLowes()
+        public static long GenerateSSCCLowes()
         {
             using DWHContext context = new DWHContext();
-            bool isUnique = false;
+         
             var usedCode = context.SsccCodes;
-            var code = (Convert.ToInt32(usedCode.Last())+1).ToString();
+            var code = usedCode.Max(x=>x.Sscccode1) + 1;
             usedCode.Add(new SsccCode() { Sscccode1 = code });
             context.SaveChanges();
             return code;

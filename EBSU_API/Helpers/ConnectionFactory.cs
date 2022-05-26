@@ -203,7 +203,7 @@ namespace EBSU_API.Helpers
             using DWHContext context = new DWHContext();
                 CompanyTimeDatum defaultModel = new CompanyTimeDatum()
             { MachineName = Environment.MachineName,Method=methodName, Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString()!, Time = DateTime.Now, WaitTimeMs = timePassedMs, UserName = companyUserName , CompanyUsed = AppSettings["SAPDatabase"] };
-        context.CompanyTimeData.Add(defaultModel);
+            context.CompanyTimeData.Add(defaultModel);
             context.SaveChanges();
         }
 
