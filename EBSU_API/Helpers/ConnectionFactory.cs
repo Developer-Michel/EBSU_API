@@ -14,7 +14,6 @@ using EBSUStandardLibrary;
 using EBSUStandardLibrary.Models;
 using EBSUStandardLibrary.Models.DataWareHouseModels;
 using Microsoft.Data.SqlClient;
-using SqlConnection = System.Data.SqlClient.SqlConnection;
 
 namespace EBSU_API.Helpers
 {
@@ -28,11 +27,11 @@ namespace EBSU_API.Helpers
         {
             AppSettings = configuration;
 
-            OitmVM.DefaultLabel = AppSettings["ResourcesPaths:DefaultLabel"];
-            OitmVM.ReadRoot = AppSettings["ResourcesPaths:Read:Root"];
-            OitmVM.ReadItemPicturesPath = AppSettings["ResourcesPaths:Read:ItemPictures"];
-            OitmVM.ReadLabelsSyntax = AppSettings["ResourcesPaths:Read:Labels:Syntax"];
-            OitmVM.ReadLabelsPath = AppSettings["ResourcesPaths:Read:Labels:Path"];
+            //OitmVM.DefaultLabel = AppSettings["ResourcesPaths:DefaultLabel"];
+            //OitmVM.ReadRoot = AppSettings["ResourcesPaths:Read:Root"];
+            //OitmVM.ReadItemPicturesPath = AppSettings["ResourcesPaths:Read:ItemPictures"];
+            //OitmVM.ReadLabelsSyntax = AppSettings["ResourcesPaths:Read:Labels:Syntax"];
+            //OitmVM.ReadLabelsPath = AppSettings["ResourcesPaths:Read:Labels:Path"];
             sqls = new Dictionary<string, SqlConnection>()
                 {
                     {"Imported_WorkordersDB",

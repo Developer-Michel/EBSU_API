@@ -17,7 +17,7 @@ namespace EBSU_API.Controllers
     {
         private readonly IDocumentService _documentService;
 
-        public DocumentController(IDocumentService documentService,ConnectionFactory connectionFactory)
+        public DocumentController(IDocumentService documentService)
         {
             _documentService = documentService;
         }

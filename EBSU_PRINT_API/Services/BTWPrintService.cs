@@ -26,7 +26,6 @@ namespace EBSU_PRINT_API.Services
                 {
                     btEngine.Start();
                     step += "2";
-
                     //string filePath = Path.Combine(System.IO.Directory.GetCurrentDirectory(), @"~\Content\Labels\" + LabelFileName);
                     if (File.Exists(fileName))
                     {

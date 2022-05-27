@@ -14,9 +14,17 @@ using EBSUStandardLibrary.Utilities;
 using EBSU_PRINT_API.Models.Dto;
 using EBSU_PRINT_API.Models;
 using Newtonsoft.Json;
+using EBSUStandardLibrary.MDL;
 
 namespace EBSU_PRINT_API.Controllers
 {
+    public class PrinterDTO
+    {
+        public string FileName {get;set;}
+        public string PrinterName { get; set; }
+
+
+    }
     //[Route("api/[controller]")]
     //[ApiController]
     public class PrintController : Controller
@@ -31,12 +39,13 @@ namespace EBSU_PRINT_API.Controllers
         {
 
         }
-
+  
         //[HttpPost]
         //[Route("/PrintLabel")]
-        public ActionResult PrintLabel([FromBody] string FileName, [FromBody] string PrinterName)
+        public ActionResult PrintLabel([FromBody] UniversalDto<PrinterDTO> data)
         {
-            BTWPrintService.Print(FileName, PrinterName);
+            var dto = data.Object;
+            BTWPrintService.Print(dto.FileName, dto.PrinterName);
 
             return Json("Ok");
         }

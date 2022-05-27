@@ -37,6 +37,7 @@ namespace EBSU_API
             builder.Services.AddScoped<IDocumentLineService, DocumentLineService>();
             builder.Services.AddScoped<IProductionOrdersLineService, ProductionOrdersLineService>();
             builder.Services.AddScoped<IPackageService, PackageService>();
+            builder.Services.AddScoped<IInventoryCountingService, InventoryCountingService>();
 
             //////
             builder.Services.AddScoped<IProductionOrdersService, ProductionOrdersService>();

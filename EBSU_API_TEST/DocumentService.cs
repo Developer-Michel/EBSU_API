@@ -8,16 +8,16 @@ namespace EBSU_API_TEST
     public class DocumentService
     {
 
-        [TestMethod]
-        public void GetDocTemplateByType()
-        {
-            var dbOptionsBuilder = new DbContextOptionsBuilder().UseInMemoryDatabase();
+        //[TestMethod]
+        //public void GetDocTemplateByType()
+        //{
+        //    var dbOptionsBuilder = new DbContextOptionsBuilder().UseInMemoryDatabase();
 
-            // using Moq as the mocking library
-            var utilityServiceMock = new Mock<DocumentService>();
-            utilityServiceMock.Setup(u => u.GetRandomNumber()).Returns(4);
-            GetDocTemplateByType()
+        //    // using Moq as the mocking library
+        //    var utilityServiceMock = new Mock<DocumentService>();
+        //    utilityServiceMock.Setup(u => u.GetRandomNumber()).Returns(4);
+        //    GetDocTemplateByType()
 
-        }
+        //}
     }
 }

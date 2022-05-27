@@ -16,7 +16,6 @@ namespace EBSU_API.Services
 {
     public class DocumentService : IDocumentService
     {
-        private readonly SapContext _sapContext;
         private readonly IDocumentLineService _documentLineService;
         private readonly IPackageService _packageService;
         private readonly IOwhsService _owhsService;
@@ -28,9 +27,9 @@ namespace EBSU_API.Services
 
         //private const string getReleasedProductionOrders = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo"; //+ " where Status = 'R'"; Use on the release
         //private const string getReleasedProductionOrdersWithWhsCode = "select DocEntry, DocNum, U_WorkOrderRef, ItemCode, PlannedQty, CmpltQty, Warehouse, StartDate, StageNames = JSON_VALUE(REPLACE((SELECT _ = line.Name FROM WOR4 line WHERE line.DocEntry = wo.DocEntry FOR JSON PATH),'\"},{\"_\":\"',','),'$[0]._') from OWOR wo where Warehouse = "; //+ " where Status = 'R'"; Use on the release
-        public DocumentService(Interface.ICompanyService companyService, SapContext sapContext, IDocumentLineService documentLineService, IStockTransferService stockTransferService, IPackageService packageService, IOwhsService owhsService, SapContext context, IObinService obinService)
+        public DocumentService(Interface.ICompanyService companyService, IDocumentLineService documentLineService, IStockTransferService stockTransferService, IPackageService packageService, IOwhsService owhsService, SapContext context, IObinService obinService)
         {
-            _sapContext = sapContext;
+ 
             _documentLineService = documentLineService;
             _stockTransferService = stockTransferService;
             _packageService = packageService;
@@ -86,13 +85,7 @@ namespace EBSU_API.Services
 
             draftDoc.DocObjectCode = SAPBoObjectConverter.ToDeliveryNoteBoObjectTypes(originalDoc.DocObjectCode);
             _documentLineService.AddQtyToAllDocGoodReceiptLine(originalDoc,draftDoc,_context.Rdr1s.Where(x=>x.DocEntry==doc.DocEntry).Select(x=> new DocumentLineModel(){VisOrder = Convert.ToInt32(x.VisOrder),Quantity = 0}).ToList());
-            //if (draftDoc.DocObjectCode == BoObjectTypes.oDeliveryNotes)
-            //{
-            //    _packageService.AddPackagesToDocFromOriginDoc(draftDoc, originalDoc);
-            //}
-
             var newDocKey = Add( draftDoc);
-
             originalDoc.UserFields.Fields.Item("U_DelNoteDraft").Value = newDocKey;
             Update( originalDoc);
             return newDocKey;
@@ -278,7 +271,7 @@ namespace EBSU_API.Services
             }
             Documents draftDoc;
             var type = SAPBoObjectConverter.ToIntValueFromBoObjectType(orignalDocuments.DocObjectCode);
-            var existLines = _sapContext.Drf1s.Where(x => x.DocEntry == (int)draftDocEntry).ToList();
+            var existLines = _context.Drf1s.Where(x => x.DocEntry == (int)draftDocEntry).ToList();
            
             draftDoc = GetDoc(BoObjectTypes.oDrafts, (int)draftDocEntry);
             var existingLinesDto = existLines.Select(x => new DocumentLineModel() { DocEntry = x.DocEntry, UomEntry = Convert.ToInt32(x.UomEntry), Quantity = Convert.ToDouble(x.Quantity), BaseLine = Convert.ToInt32(x.BaseLine), VisOrder = Convert.ToInt32(x.VisOrder) }).ToList();

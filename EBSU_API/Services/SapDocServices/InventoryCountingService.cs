@@ -1,0 +1,77 @@
+﻿using EBSU_API.Services.SapDocServices.Interface;
+using EBSUStandardLibrary.MDL.SapModel.InventoryCounting;
+using EBSUStandardLibrary.Models;
+using EBSUStandardLibrary.Services.SapReadServices.Item.Interface;
+using SAPbobsCOM;
+
+namespace EBSU_API.Services.SapDocServices
+{
+
+    public class InventoryCountingService : IInventoryCountingService
+    {
+        private readonly SapContext _context;
+        private readonly Company EBSU;
+        private InventoryCountingsService inventorySapService;
+        private IUgp1Service _ugp1Service;
+
+
+        public InventoryCountingService(Services.Interface.ICompanyService companyService, SapContext context,IUgp1Service ugp1Service )
+        {
+
+            _context = context;
+            EBSU = companyService.GetCompany();
+            SAPbobsCOM.CompanyService sapService = EBSU.GetCompanyService();
+            inventorySapService = (InventoryCountingsService)sapService.GetBusinessService(SAPbobsCOM.ServiceTypes.InventoryCountingsService);
+            _ugp1Service = ugp1Service;
+        }
+        private void Update(InventoryCounting doc)
+        {
+            inventorySapService.Update(doc);
+        }
+        private InventoryCounting GetInventoryCounting(int docEntry)
+        {
+            
+            InventoryCountingParams inventorySapParams = (InventoryCountingParams)inventorySapService.GetDataInterface(SAPbobsCOM.InventoryCountingsServiceDataInterfaces.icsInventoryCountingParams);
+            inventorySapParams.DocumentEntry = docEntry;
+            return inventorySapService.Get(inventorySapParams);
+        }
+        public void AddInventoryCountingLine(InventoryCountingModel dto)
+        {
+            InventoryCounting doc = GetInventoryCounting(dto.DocEntry);
+            foreach(var dtoLine in dto.inventoryCountingLines)
+            {
+                doc.InventoryCountingLines.Add();
+                var line = doc.InventoryCountingLines.Item(doc.InventoryCountingLines.Count - 1);
+
+                if (dtoLine.UomCode != line.UoMCode)
+                {
+                    //convert dtoLine.CountedQuantity;
+                }
+                line.CountedQuantity = dtoLine.CountedQuantity;
+                line.BinEntry= dtoLine.BinEntry;
+                line.WarehouseCode= dtoLine.WhsCode;
+                line.ItemCode = dtoLine.ItemCode;
+                line.Counted = BoYesNoEnum.tYES;
+            }
+            Update(doc);
+
+        }
+
+        public void UpdateInventoryCountingLine(InventoryCountingModel dto)
+        {
+            InventoryCounting doc = GetInventoryCounting(dto.DocEntry);
+
+            foreach (var dtoLine in dto.inventoryCountingLines)
+            {
+                var line = doc.InventoryCountingLines.Item(dtoLine.LineNum);
+            if (dtoLine.UomCode != line.UoMCode)
+            {
+                //convert dtoLine.CountedQuantity;
+            }
+            line.CountedQuantity = dtoLine.CountedQuantity;
+            line.Counted = BoYesNoEnum.tYES;
+            }
+            Update(doc);
+        }
+    }
+}
