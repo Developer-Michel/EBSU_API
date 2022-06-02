@@ -38,15 +38,10 @@ namespace EBSU_API.Services.SapDocServices
         public void AddInventoryCountingLine(InventoryCountingModel dto)
         {
             InventoryCounting doc = GetInventoryCounting(dto.DocEntry);
-            foreach(var dtoLine in dto.inventoryCountingLines)
+            foreach(var dtoLine in dto.InventoryCountingLines)
             {
                 doc.InventoryCountingLines.Add();
                 var line = doc.InventoryCountingLines.Item(doc.InventoryCountingLines.Count - 1);
-
-                if (dtoLine.UomCode != line.UoMCode)
-                {
-                    //convert dtoLine.CountedQuantity;
-                }
                 line.CountedQuantity = dtoLine.CountedQuantity;
                 line.BinEntry= dtoLine.BinEntry;
                 line.WarehouseCode= dtoLine.WhsCode;
@@ -61,14 +56,10 @@ namespace EBSU_API.Services.SapDocServices
         {
             InventoryCounting doc = GetInventoryCounting(dto.DocEntry);
 
-            foreach (var dtoLine in dto.inventoryCountingLines)
-            {
-                var line = doc.InventoryCountingLines.Item(dtoLine.LineNum);
-            if (dtoLine.UomCode != line.UoMCode)
-            {
-                //convert dtoLine.CountedQuantity;
-            }
-            line.CountedQuantity = dtoLine.CountedQuantity;
+            foreach (var dtoLine in dto.InventoryCountingLines)
+            { 
+                var line = doc.InventoryCountingLines.Item(dtoLine.LineNum-1); 
+                line.CountedQuantity = dtoLine.CountedQuantity;
             line.Counted = BoYesNoEnum.tYES;
             }
             Update(doc);
