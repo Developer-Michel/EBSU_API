@@ -6,5 +6,7 @@ namespace EBSU_API.Services.SapDocServices.Interface
     {
         void AddInventoryCountingLine(InventoryCountingModel dto);
         void UpdateInventoryCountingLine(InventoryCountingModel dto);
+        void CloseDocumentForCounter(InventoryCountingModel dto);
+        void UpdateCounterOfDoc(InventoryCountingModel doc);
     }
 }

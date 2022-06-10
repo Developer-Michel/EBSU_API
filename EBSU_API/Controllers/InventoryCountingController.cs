@@ -69,5 +69,53 @@ namespace EBSU_API.Controllers
 
             }
         }
+        [HttpPut]
+        [Route("CloseDocumentForCounter")]
+        public IActionResult CloseDocumentForCounter([FromBody] UniversalDto<InventoryCountingModel> data)
+        {
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
+            {
+                _inventoryCountingService.CloseDocumentForCounter(doc);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                return result.ResponseObject;
+            }
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), responseMessage: e.Message);
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
+
+            }
+        }
+        [HttpPut]
+        [Route("UpdateInventoryCounterOfDoc")]
+        public IActionResult UpdateInventoryCounterOfDoc([FromBody] UniversalDto<InventoryCountingModel> data)
+        {
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
+            {
+                _inventoryCountingService.UpdateCounterOfDoc(doc);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                return result.ResponseObject;
+            }
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), responseMessage: e.Message);
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
+
+            }
+        }
     }
 }

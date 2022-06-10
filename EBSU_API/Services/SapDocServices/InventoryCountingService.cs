@@ -64,5 +64,21 @@ namespace EBSU_API.Services.SapDocServices
             }
             Update(doc);
         }
+
+        public void CloseDocumentForCounter(InventoryCountingModel dto)
+        {
+            InventoryCounting doc = GetInventoryCounting(dto.DocEntry);
+            doc.UserFields.Item("U_CounterDocStatus").Value="C";
+            Update(doc);
+        }
+
+        public void UpdateCounterOfDoc(InventoryCountingModel dto)
+        {
+
+            InventoryCounting doc = GetInventoryCounting(dto.DocEntry);
+            doc.UserFields.Item("U_CounterID").Value = dto.CounterId;
+            doc.UserFields.Item("U_CounterName").Value = dto.CounterName;
+            Update(doc);
+        }
     }
 }
