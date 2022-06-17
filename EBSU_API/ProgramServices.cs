@@ -1,4 +1,4 @@
-﻿
+
 
 using EBSU_API.Helpers;
 using EBSU_API.Services;
@@ -46,10 +46,10 @@ namespace EBSU_API
             builder.Services.AddScoped<IBarcodeService, BarcodeService>();
 
             /////
-            builder.Services.AddScoped<IAchatAutomatiseService, AchatAutomatiseService>();
+            //builder.Services.AddScoped<IAchatAutomatiseService, AchatAutomatiseService>();
             builder.Services.AddScoped<INestingService, NestingService>();
-            builder.Services.AddScoped<IHistoryService, HistoryService>();
-            builder.Services.AddScoped<ITransferAndroidService, TransferAndroidService>();
+            //builder.Services.AddScoped<IHistoryService, HistoryService>();
+            //builder.Services.AddScoped<ITransferAndroidService, TransferAndroidService>();
 
 
 

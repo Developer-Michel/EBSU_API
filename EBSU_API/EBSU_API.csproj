@@ -8,11 +8,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="\\web02\resources.ebsu.ca\MIC\sharedsettings.Development.json" Link="sharedsettings.Development.json" />
-    <Content Include="\\web02\resources.ebsu.ca\MIC\sharedsettings.json" Link="sharedsettings.json" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.2.3" />
   </ItemGroup>
 

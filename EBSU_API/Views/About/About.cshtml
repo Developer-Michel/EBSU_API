@@ -1,4 +1,7 @@
-﻿@model EBSU_API.Controllers.AboutViewModel
+﻿@using EBSU_API.Models
+@using EBSUStandardLibrary.Models
+@model EBSU_API.Controllers.AboutViewModel
+@inject AppSettings AppSettings 
 <!DOCTYPE html>
 <html>
 <head>
@@ -43,6 +46,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.js">
     </script>
     <script>
+        console.log("@AppSettings.JsonEnvironment");
         const MEMORY_URL = '@Url.Action($"GetMemoryUse", $"About")';
         const COMPANY_DATA_URL = '@Url.Action($"GetCompanyDataTime", $"About")';
         var CUSTOM_URL = '';
@@ -63,9 +67,9 @@
                     cmData = [];
                     xValuesCm = [];
                     for (var k in data.TimeByMinutePassed) {
-                         xValuesCm.push(k);
-                         console.log(k);
-                         cmData.push(data.TimeByMinutePassed[k]);
+                        xValuesCm.push(k);
+                        console.log(k);
+                        cmData.push(data.TimeByMinutePassed[k]);
                     }
                     console.log(xValuesCm);
                     console.log(cmData);

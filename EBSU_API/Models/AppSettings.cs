@@ -4,6 +4,9 @@ namespace EBSU_API.Models
 {
     public class AppSettings:SharedSettings
     {
-        private string SqlServer { get; set; }
+        public string SAPServer { get; set; } = null!;
+        public string[] CompanyList { get; set; } = null!;
+        public string APPPASS { get; set; } = null!;
+        public string SAPDatabase { get; set; } = null!;
     }
 }

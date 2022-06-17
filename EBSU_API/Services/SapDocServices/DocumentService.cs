@@ -225,6 +225,14 @@ namespace EBSU_API.Services
             Documents receiptNote = (Documents)EBSU.GetBusinessObject(BoObjectTypes.oPurchaseDeliveryNotes);
             receiptNote.Comments += "USER: " + user.UserName + ":" + user.Id;
             var opor = GetDoc( BoObjectTypes.oPurchaseOrders, doc.DocEntry);
+            receiptNote.Reference2 = opor.DocNum.ToString();
+            if (doc.Lines.Count == 1)
+            {
+                int lineNum = doc.Lines[0].VisOrder + 1;
+                receiptNote.Reference2 += "-" + lineNum;
+                opor.Lines.SetCurrentLine(doc.Lines[0].VisOrder);
+                receiptNote.UserFields.Fields.Item("U_userNumAtCard").Value = opor.Lines.ItemCode;
+            }
             foreach (var line in doc.Lines)
             {
                 AddItemQtyOfDocInReceiptWithLine(opor, receiptNote, line.VisOrder, line.Quantity);

@@ -7,7 +7,9 @@ using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Configuration.AddJsonFile("\\\\web02\\resources.ebsu.ca\\MIC\\sharedsettings.json", optional: true, reloadOnChange: true)
-    .AddJsonFile($"\\\\web02\\resources.ebsu.ca\\MIC\\sharedsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
+    .AddJsonFile($"\\\\web02\\resources.ebsu.ca\\MIC\\sharedsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true).AddJsonFile("sharedsettings.json", optional: true, reloadOnChange: true)
+    .AddJsonFile($"sharedsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
+
 builder.Services.Configure<AppSettings>(builder.Configuration)
     .AddSingleton(sp => sp.GetRequiredService<IOptions<AppSettings>>().Value);
 builder.Services.AddDbContext<SapContext>(options => options.UseSqlServer(builder.Configuration.GetConnectionString("EBSU_API")));
@@ -35,6 +37,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseAuthorization();
+
+app.UseDeveloperExceptionPage();
 
 app.MapControllers();
 
