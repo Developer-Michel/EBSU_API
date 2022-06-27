@@ -117,5 +117,27 @@ namespace EBSU_API.Controllers
 
             }
         }
+        public IActionResult CreateDocument([FromBody] UniversalDto<InventoryCountingModel> data)
+        {
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
+            {
+                
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(_inventoryCountingService.CreateDocument(doc)));
+                return result.ResponseObject;
+            }
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), responseMessage: e.Message);
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
+
+            }
+        }
     }
 }

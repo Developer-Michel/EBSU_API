@@ -8,5 +8,6 @@ namespace EBSU_API.Services.SapDocServices.Interface
         void UpdateInventoryCountingLine(InventoryCountingModel dto);
         void CloseDocumentForCounter(InventoryCountingModel dto);
         void UpdateCounterOfDoc(InventoryCountingModel doc);
+        int CreateDocument(InventoryCountingModel dto);
     }
 }
