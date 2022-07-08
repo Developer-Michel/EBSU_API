@@ -95,6 +95,29 @@ namespace EBSU_API.Services
 
         }
 
+        public int CreateDocForPurchaseDeliveryNote(DocumentModel doc)
+        {
+            Documents draftDoc; //odrf
+            Documents originalDoc = GetDoc(SAPBoObjectConverter.ToBoObjectTypes("P"), doc.DocEntry); //ORDR
+            draftDoc = GetDocTemplateByType(BoObjectTypes.oDrafts);
+            SetUpDocumentsHeader(draftDoc,
+                new DocumentModel()
+                {
+                    CardCode = originalDoc.CardCode,
+                    NumAtCard = originalDoc.NumAtCard,
+                    DocDueDate = originalDoc.DocDueDate,
+                    DocDate = originalDoc.DocDate,
+                    CardName = originalDoc.CardName,
+                    RequireDate = originalDoc.RequriedDate
+                });
+
+            draftDoc.DocObjectCode = SAPBoObjectConverter.ToDeliveryNoteBoObjectTypes(originalDoc.DocObjectCode);
+            var newDocKey = Add(draftDoc);
+            originalDoc.UserFields.Fields.Item("U_DelNoteDraft").Value = newDocKey;
+            Update(originalDoc);
+            return newDocKey;
+        }
+
         private void SetUpDocumentsHeader(Documents doc, DocumentModel docDto)
         {
             if (docDto.Series != null)
@@ -295,10 +318,12 @@ namespace EBSU_API.Services
                 {
                     line.BinAllocations = new List<BinAllocation>();
                     line.BinAllocations.Add(new BinAllocation { BinAbsEntry = _obinService.GetFinishGoodBinEntry(orignalDocuments.Lines.WarehouseCode), Quantity = line.Quantity });
+
                 }
+                _packageService.AddPackagesToDraft(orignalDocuments, draftDoc, doc);
             }
             _documentLineService.AddOrUpdateLinesForGoodReceiptType(doc, orignalDocuments, draftDoc, existingLinesDto);
-            _packageService.AddPackagesToDraft(orignalDocuments, draftDoc, doc);
+           
             Update( draftDoc);
         }
 

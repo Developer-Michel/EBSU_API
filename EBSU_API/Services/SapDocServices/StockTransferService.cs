@@ -14,6 +14,7 @@ using SAPbobsCOM;
 using EBSUStandardLibrary.MDL.SapModel;
 using EBSUStandardLibrary.MDL.SapModel.StockTransfers;
 using EBSUStandardLibrary.MDL.StockTransferEntities;
+using EBSUStandardLibrary.Models;
 using EBSUStandardLibrary.Utilities.ExceptionError;
 
 namespace EBSU_API.Services.SapDocServices
@@ -22,9 +23,11 @@ namespace EBSU_API.Services.SapDocServices
     {
         private readonly IStockTransferLineService _stockTransferLineService;
         private readonly Company EBSU;
-        public StockTransferService(Services.Interface.ICompanyService companyService, IStockTransferLineService stockTransferLineService)
+        private readonly SapContext _context;
+        public StockTransferService(Services.Interface.ICompanyService companyService, IStockTransferLineService stockTransferLineService, SapContext context)
         {
             _stockTransferLineService = stockTransferLineService;
+            _context = context;
             EBSU = companyService.GetCompany();
         }
 
@@ -134,6 +137,42 @@ namespace EBSU_API.Services.SapDocServices
             var doc = GetDoc(SAPBoObjectConverter.ToBoObjectTypes(docDto.ObjectType), docDto.DocEntry);
             _stockTransferLineService.AddLines(doc, docDto.Lines);
             Update(doc);
+        }
+
+        public int CreateStockTransferDraftDocForRequest(StockTransferModel docDto)
+        {
+            StockTransfer originalDoc = GetDoc(BoObjectTypes.oInventoryTransferRequest, docDto.DocEntry);
+            StockTransfer draftDoc = GetDocTemplate(BoObjectTypes.oStockTransferDraft);
+            draftDoc.DocObjectCode = BoObjectTypes.oStockTransfer;
+            SetHeaderOfDoc(draftDoc, docDto);
+            draftDoc.Lines.Delete();
+            var newDocKey = Add(draftDoc);
+            originalDoc.UserFields.Fields.Item("U_DelNoteDraft").Value = newDocKey;
+            Update(originalDoc);
+            return newDocKey;
+        }
+        public void AddQtyToStockTransferDraftDoc(StockTransferModel docDto)//va pousser des quantité dans un document draft
+        {
+            StockTransfer originalDoc = GetDoc(BoObjectTypes.oInventoryTransferRequest, docDto.DocEntry);
+            var draftDocEntry = originalDoc.UserFields.Fields.Item("U_DelNoteDraft").Value;
+            if (draftDocEntry == null)
+            {
+                var newDocKey = CreateStockTransferDraftDocForRequest(docDto);
+                draftDocEntry = newDocKey;
+            }
+            StockTransfer draftDoc;
+
+            draftDoc = GetDoc(BoObjectTypes.oStockTransferDraft, (int)draftDocEntry);
+            //var existingLinesDto = existLines.Select(x => new DocumentLineModel() { DocEntry = x.DocEntry, UomEntry = Convert.ToInt32(x.UomEntry), Quantity = Convert.ToDouble(x.Quantity), BaseLine = Convert.ToInt32(x.BaseLine), VisOrder = Convert.ToInt32(x.VisOrder) }).ToList();
+            //foreach (var line in existingLinesDto)
+            //{
+            //    draftDoc.Lines.SetCurrentLine(line.VisOrder);
+            //    line.BinAllocations = new List<BinAllocation>();
+            //    line.BinAllocations.Add(new BinAllocation { BinAbsEntry = draftDoc.Lines.BinAllocations.BinAbsEntry, Quantity = draftDoc.Lines.Quantity });
+            //}
+            _stockTransferLineService.AddOrUpdateLines(docDto, originalDoc, draftDoc);
+
+            Update(draftDoc);
         }
     }
 }

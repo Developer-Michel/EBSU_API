@@ -11,5 +11,6 @@ namespace EBSU_API.Services.SapDocServices.Interface
         void UpdateLines(StockTransfer doc, List<StockTransferLineModel> lines);
         void AddLines(StockTransfer doc, List<StockTransferLineModel> docLines);
         void AddLine(StockTransfer doc, StockTransferLineModel line);
+        void AddOrUpdateLines(StockTransferModel docDto, StockTransfer originalDoc, StockTransfer draftDoc);
     }
 }

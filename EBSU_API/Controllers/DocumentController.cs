@@ -274,6 +274,31 @@ namespace EBSU_API.Controllers
             }
         }
 
+        [HttpPost]
+        [Route("CreateDraftDocForPurchaseDeliveryNote")]
+        public IActionResult CreateDraftDocForPurchaseDeliveryNote([FromBody] UniversalDto<DocumentModel> data)////////////// ODLN=DeliveryNote ODRF=DraftDoc
+        {
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
+            {
+
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(_documentService.CreateDocForPurchaseDeliveryNote(doc)));
+                return result.ResponseObject;
+            }
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} DocType: {doc.ObjectType} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
+
+            }
+        }
+
         [HttpPut]
         [Route("AddQtyToDeliveryDraftDoc")]
         public IActionResult AddQtyToDeliveryDraftDoc([FromBody] UniversalDto<DocumentModel> data)

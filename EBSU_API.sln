@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 16
-VisualStudioVersion = 16.0.32510.428
+# Visual Studio Version 17
+VisualStudioVersion = 17.2.32516.85
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EBSU_API", "EBSU_API\EBSU_API.csproj", "{B6D9A48B-8EF4-40F8-8547-74F2C3C01BC7}"
 EndProject
@@ -9,9 +9,11 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EBSUStandardLibrary", "..\E
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EBSU_PRINT_API", "EBSU_PRINT_API\EBSU_PRINT_API.csproj", "{E57F9893-F363-4EEB-8828-4EED87A0B3BD}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EBSUStandardLibrary2.0Old", "..\EBSUStandardLibrary\EBSUStandardLibrary\EBSUStandardLibraryOld\EBSUStandardLibrary2.0Old.csproj", "{0FE00831-FD34-4BDA-89C0-BA5195112144}"
-EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EBSU_API_TEST", "EBSU_API_TEST\EBSU_API_TEST.csproj", "{5CCD48D4-14A7-4060-8C9C-125420386E48}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "StandardLibraryOld", "StandardLibraryOld", "{1031B5F8-9858-4482-92FC-800869CE9FA4}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EBSUStandardLibrary", "..\EBSUStandardLibrary\EBSUStandardLibrary\EBSUStandardLibraryOld\EBSUStandardLibrary.csproj", "{43A35E39-5871-426D-9009-A93F316A1EE5}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -51,18 +53,6 @@ Global
 		{E57F9893-F363-4EEB-8828-4EED87A0B3BD}.Release|x64.Build.0 = Release|x64
 		{E57F9893-F363-4EEB-8828-4EED87A0B3BD}.Release|x86.ActiveCfg = Release|x86
 		{E57F9893-F363-4EEB-8828-4EED87A0B3BD}.Release|x86.Build.0 = Release|x86
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Debug|x64.ActiveCfg = Debug|x64
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Debug|x64.Build.0 = Debug|x64
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Debug|x86.ActiveCfg = Debug|x86
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Debug|x86.Build.0 = Debug|x86
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Release|Any CPU.Build.0 = Release|Any CPU
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Release|x64.ActiveCfg = Release|x64
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Release|x64.Build.0 = Release|x64
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Release|x86.ActiveCfg = Release|x86
-		{0FE00831-FD34-4BDA-89C0-BA5195112144}.Release|x86.Build.0 = Release|x86
 		{5CCD48D4-14A7-4060-8C9C-125420386E48}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{5CCD48D4-14A7-4060-8C9C-125420386E48}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5CCD48D4-14A7-4060-8C9C-125420386E48}.Debug|x64.ActiveCfg = Debug|Any CPU
@@ -71,9 +61,24 @@ Global
 		{5CCD48D4-14A7-4060-8C9C-125420386E48}.Release|Any CPU.Build.0 = Release|Any CPU
 		{5CCD48D4-14A7-4060-8C9C-125420386E48}.Release|x64.ActiveCfg = Release|Any CPU
 		{5CCD48D4-14A7-4060-8C9C-125420386E48}.Release|x86.ActiveCfg = Release|Any CPU
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Debug|x64.ActiveCfg = Debug|x64
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Debug|x64.Build.0 = Debug|x64
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Debug|x86.ActiveCfg = Debug|x86
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Debug|x86.Build.0 = Debug|x86
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Release|x64.ActiveCfg = Release|x64
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Release|x64.Build.0 = Release|x64
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Release|x86.ActiveCfg = Release|x86
+		{43A35E39-5871-426D-9009-A93F316A1EE5}.Release|x86.Build.0 = Release|x86
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{43A35E39-5871-426D-9009-A93F316A1EE5} = {1031B5F8-9858-4482-92FC-800869CE9FA4}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {6D28E86F-4558-44C0-BCFA-D98D4B9EB00F}

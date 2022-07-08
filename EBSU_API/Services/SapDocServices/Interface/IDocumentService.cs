@@ -24,6 +24,7 @@ namespace EBSU_API.Services.SapDocServices.Interface
         int SaveDraftToDocuments(int docEntry);
         int GoodReceiptPo(DocumentModel doc, AppUser user);
         int CreateDraftDocForDeliveryNote(DocumentModel doc);
+        int CreateDocForPurchaseDeliveryNote(DocumentModel doc);
         void AddQtyToDeliveryDraftDoc(DocumentModel doc);
         void GenEntry(DocumentModel doc, UserDto user);
         void GenExit( DocumentModel doc, UserDto user);

@@ -4,7 +4,7 @@ using EBSUStandardLibrary.MDL;
 using EBSUStandardLibrary.MDL.SapModel.StockTransfers;
 using EBSUStandardLibrary.Models.DataWareHouseModels;
 using EBSUStandardLibrary.Utilities;
-using EBSUStandardLibrary.Utilities.Converter;
+using EBSUStandardLibrary.Utilities.Converter; 
 using EBSUStandardLibrary.Utilities.Helper;
 using Microsoft.AspNetCore.Mvc;
 using SAPbobsCOM;
@@ -47,6 +47,7 @@ namespace EBSU_API.Controllers
 
             }
         }
+
         [HttpPost]
         [Route("AddLinesToDoc")]
         public IActionResult AddLinesToDoc([FromBody] UniversalDto<StockTransferModel> data)
@@ -157,6 +158,54 @@ namespace EBSU_API.Controllers
             try
             {
                 _stockTransferService.PendingApproval(doc);
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
+                return result.ResponseObject;
+            }
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
+
+            }
+        }
+        [HttpPost]
+        [Route("CreateStockTransferDraftDocForRequest")]
+        public IActionResult CreateStockTransferDraftDocForRequest([FromBody] UniversalDto<StockTransferModel> data)
+        {
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
+            {
+                
+                result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse(_stockTransferService.CreateStockTransferDraftDocForRequest(doc)));
+                return result.ResponseObject;
+            }
+            catch (Exception e)
+            {
+                result = new MethodResponse<IActionResult>(false, HttpWebResponseHelper.CreateBadHttpResponse(e), e.Message);
+                Logger.Log(e.Message + $" UserId: {data.User.Id} UserName: {data.User.UserName}");
+                return result.ResponseObject;
+            }
+            finally
+            {
+                UserHelper.SaveUserAction(new UserHistory() { AppName = data.AppName, ActionName = data.MethodName, Definition = $"DocEntry:{doc.DocEntry} {result.ResponseMessage}", Succeed = result.Succeed, UserId = data.User.Id });
+
+            }
+        }
+        [HttpPut]
+        [Route("AddQtyToStockTransferDraftDoc")]
+        public IActionResult AddQtyToStockTransferDraftDoc([FromBody] UniversalDto<StockTransferModel> data)
+        {
+            MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
+            var doc = data.Object;
+            try
+            {
+                _stockTransferService.AddQtyToStockTransferDraftDoc(doc);
                 result = new MethodResponse<IActionResult>(true, HttpWebResponseHelper.CreateGoodHttpResponse());
                 return result.ResponseObject;
             }

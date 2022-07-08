@@ -397,9 +397,9 @@
     <Content Include="Scripts\jquery-3.4.1.min.map" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\EBSUStandardLibrary\EBSUStandardLibrary\EBSUStandardLibraryOld\EBSUStandardLibrary2.0Old.csproj">
-      <Project>{0fe00831-fd34-4bda-89c0-ba5195112144}</Project>
-      <Name>EBSUStandardLibrary2.0Old</Name>
+    <ProjectReference Include="..\..\EBSUStandardLibrary\EBSUStandardLibrary\EBSUStandardLibraryOld\EBSUStandardLibrary.csproj">
+      <Project>{43a35e39-5871-426d-9009-a93f316a1ee5}</Project>
+      <Name>EBSUStandardLibrary</Name>
     </ProjectReference>
   </ItemGroup>
   <PropertyGroup>

@@ -117,6 +117,8 @@ namespace EBSU_API.Controllers
 
             }
         }
+        [HttpPost]
+        [Route("CreateDocument")]
         public IActionResult CreateDocument([FromBody] UniversalDto<InventoryCountingModel> data)
         {
             MethodResponse<IActionResult> result = new MethodResponse<IActionResult>();
